@@ -1,5 +1,6 @@
 import type { Faq } from "@/components/ui";
 import type { OfferSlug } from "@/lib/offer";
+import { WALKTHROUGH_PRICE_LINE } from "./pricing";
 
 /*
  * Copy for the /offers/* ad landing pages. Each page is one ad offer; the form, trust strip
@@ -23,10 +24,10 @@ export type Offer = {
   button: string;
   urgency?: string;
   /*
-   * Optional extras (only the $1,499 page uses them so far). Photo steps live in PHOTO_STEPS and the
+   * Optional extras (only the main offer uses them so far). Photo steps live in PHOTO_STEPS and the
    * hold timer in CLOCKED_OFFERS (lib/offer.ts), since the API routes need those too.
    */
-  /** Text for the hold-timer bar: `lead` opens it, `label` is what's held ("$1,499"). */
+  /** Text for the hold-timer bar: `lead` opens it, `label` is what's held. No offer uses it right now. */
   clock?: { lead: string; label: string };
   /** A real photo in the hero (left column on desktop, a band under the headline on phones). */
   heroPhoto?: { src: string; alt: string; width: number; height: number };
@@ -50,6 +51,14 @@ export type Offer = {
   crewPhotos?: { src: string; alt: string }[];
   /** Replaces the shared OFFER_FAQS. */
   faqs?: Faq[];
+  /**
+   * Funnel layout: the form is the whole first screen, one question per screen, and a real review
+   * (`who` in content/reviews.ts) under each step, keyed by step. `date` and `price` are the extra
+   * questions on screened offers; `photo` is the photo step, for offers that have one.
+   */
+  funnel?: { reviews: { size: string[] } & Record<"name" | "phone" | "done", string> & Partial<Record<"date" | "price" | "photo", string>> };
+  /** More reviewers (`who`) for the review wall under the funnel. */
+  sectionReviews?: string[];
 };
 
 export const OFFER_FAQS: Faq[] = [
@@ -63,7 +72,7 @@ export const OFFER_FAQS: Faq[] = [
   },
   {
     q: "How soon can you move me?",
-    a: "Often the same day. Send the form and we'll call or text you within 15 minutes to check our schedule and lock in your date.",
+    a: "Often the same day. Send the form and we'll call you within 15 minutes to check our schedule and lock in your date.",
   },
 ];
 
@@ -168,74 +177,80 @@ export const OFFERS: Offer[] = [
     button: "Get My Flat Rate",
   },
   {
-    // The page behind Junior's Meta video ad ("$1,499 flat rate moving special... submit your photos").
-    slug: "1499-flat-rate",
-    metaTitle: "$1,499 Flat Rate Move for Las Vegas Homeowners | Movers and Junk Removal",
-    metaDescription:
-      "Moving in the next 60 days? Your whole Las Vegas move for $1,499 flat. Send photos of everything you're moving and we'll lock in your price in writing.",
-    eyebrow: "The 60-Day Homeowner Move Special",
-    headline: "Las Vegas homeowners: your whole move for $1,499 flat.",
-    subheadline:
-      "A crew of 3 wraps, moves and sets up your furniture. No home visit: send photos and we lock in your price in writing.",
+    // The main offer: home hero, site popup and the Meta ads. He walks every home before pricing it, so
+    // there is no photo quote and no fixed price here. Only 3-bedroom homes and bigger (SCREENED_OFFERS).
+    // Promises on this page are the ones the owner stands behind: price locked after the walk-through,
+    // before photos + damage covered, a crew of 3, two pieces wrapped free. Don't add others.
+    slug: "whole-home-move",
+    metaTitle: "One Price in Writing for 3-Bedroom Homes and Bigger | Movers and Junk Removal",
+    metaDescription: `Moving a 3-bedroom home or bigger in Las Vegas? We walk your home first, then give you one price in writing. ${WALKTHROUGH_PRICE_LINE}`,
+    eyebrow: "For 3-bedroom homes and bigger",
+    headline: "Moving a 3-bedroom home or bigger in Las Vegas?",
+    subheadline: `We walk your home first, then give you one price in writing. ${WALKTHROUGH_PRICE_LINE}`,
     heroPhoto: {
       src: "/media/pricing-photo.jpg",
       alt: "Movers and Junk Removal crew loading plastic-wrapped furniture into a moving truck stacked with boxes",
       width: 1536,
       height: 1024,
     },
-    clock: { lead: "We take 10 flat rate moves a week.", label: "$1,499" },
-    formTitle: "Get your $1,499 flat rate",
+    formTitle: "Book your free walk-through",
     sizePrompt: "Tap your home size to start",
-    button: "Get my $1,499 flat rate",
-    urgency: "We take 10 flat rate moves a week. Lock yours in now.",
+    button: "Book my free walk-through",
     heroReview: "Jesse M.",
+    funnel: {
+      reviews: { size: ["Jesse M.", "Emily K."], date: "Mario M.", price: "Denise S.", name: "Mike J.", phone: "Stephen B.", done: "Eissa H." },
+    },
+    sectionReviews: ["Marvin B.", "Ulysses W.", "Carla G."],
     objections: [
       {
         icon: "price-locked",
-        q: "Is $1,499 really the whole price?",
-        a: "Yes, for everything in your photos. We confirm it in writing before moving day, and nothing gets added at the new house.",
+        q: "Can the price change on moving day?",
+        a: "No. We walk your home first and see everything you're moving. Then you get one price in writing, and that's what you pay.",
+        review: "Andrew G.",
       },
       {
-        icon: "wrapped-furniture",
-        q: "Will my things be safe?",
-        a: "Every piece is wrapped before it leaves the house, and we cover floors and doorways.",
+        icon: "protect-deposit",
+        q: "What if something gets damaged?",
+        a: "Before we lift anything, we take photos of your furniture, walls and floors with you. If we damage something, we cover it.",
         review: "Emily K.",
       },
       {
         icon: "calendar-lock",
-        q: "How soon can you move me?",
-        a: "We call or text within 15 minutes to pick your date. We only take 10 flat rate moves a week, so the sooner you send photos, the more dates you can choose from.",
+        q: "How soon can you come out?",
+        a: "We call within 15 minutes to book your free walk-through.",
+        review: "Bradley L.",
       },
     ],
-    pointsTitle: "What's in your $1,499",
+    pointsTitle: "What you get",
     points: [
+      {
+        icon: "straight-answers", title: "We walk your home first.",
+        body: "We see every room, the garage and the stairs before we give you a number. No guessing over the phone.",
+      },
+      {
+        icon: "price-locked", title: "One price, in writing.",
+        body: "The price you get after the walk-through is the price you pay. It doesn't go up on moving day.",
+      },
       { icon: "no-clock", title: "No clock running.", body: "One flat price, so a long day never costs you more." },
       { icon: "crew-of-three", title: "A crew of 3, not 2.", body: "More hands means a faster move and less risk of dropped items." },
-      { icon: "wrapped-furniture", title: "Every piece wrapped.", body: "Your furniture arrives the way it left." },
-      { icon: "protect-deposit", title: "Floors and doorways protected.", body: "Hand back the keys without damage charges." },
       {
-        icon: "everything-included", title: "Set up at your new place.",
-        body: "Beds and furniture go back together where you want them, not left in pieces.",
+        icon: "photo-quote", title: "Before photos, taken with you.",
+        body: "We photograph your furniture, walls and floors together before we lift a thing.",
       },
-      {
-        icon: "photo-quote", title: "Priced from your photos.",
-        body: "No home visit needed. Send photos of everything you're moving and we price it from those.",
-      },
+      { icon: "protect-deposit", title: "Damage covered.", body: "If we damage something, we cover it. The before photos make it easy to show." },
     ],
     bonus: {
-      title: "Bonus, no extra charge: packing and furniture help",
-      body: "We help pack, wrap, take apart and put back together all your items if you need it. It's part of your $1,499.",
+      title: "Bonus, no extra charge: two pieces wrapped",
+      body: "Pick up to two pieces of furniture and we wrap them free before they leave the house.",
     },
     promise: {
-      title: "The $1,499 Price-Lock Promise",
-      body: "We confirm your $1,499 in writing before moving day. If anything in your photos gets added on moving day, you don't pay it.",
+      title: "The Walk-Through Price Lock",
+      body: "After we walk your home, you get one price in writing. If we saw it on the walk-through, it's in your price. It doesn't go up on moving day.",
     },
     ownerNote: {
       title: "A note from Junior",
-      quote: [
-        "We take extra steps to help our homeowners move.",
-        "We're faith-based and we can work miracles for you. If you're moving out in the next 60 days, send us photos of your house and we'll send you a flat rate.",
-      ],
+      // His own words: only shortened (the line about sending photos went with the photo quote).
+      quote: ["We take extra steps to help our homeowners move.", "We're faith-based and we can work miracles for you."],
       sign: "Junior, Movers and Junk Removal",
       photo: {
         src: "/media/gallery-1.jpg",
@@ -244,7 +259,7 @@ export const OFFERS: Offer[] = [
         height: 1024,
       },
     },
-    reviewNames: ["Cassandra L.", "Stephen B.", "Pamela J."],
+    reviewNames: ["Cassandra L.", "Pamela J.", "Waheema P."],
     // From the Thumbtack profile on Nov 15, 2026. Update when the count changes.
     rating: { score: "4.9", count: 33, source: "Thumbtack", extra: "Top Pro · Hired 48 times" },
     crewPhotos: [
@@ -254,34 +269,35 @@ export const OFFERS: Offer[] = [
       { src: "/media/gallery-8.jpg", alt: "Crew member carrying a bed frame down the stairs" },
     ],
     steps: [
-      { icon: "send-form", title: "Send the form.", body: "About 30 seconds: your home size and how to reach you." },
+      { icon: "send-form", title: "Send the form.", body: "About 30 seconds: your home size, your move date and how to reach you." },
       {
-        icon: "photo-quote", title: "Send photos of everything you're moving.",
-        body: "Every room, closet, the garage and patio, so your price covers all of it.",
+        icon: "straight-answers", title: "We walk your home.",
+        body: "We call within 15 minutes to book a free walk-through and see everything you're moving.",
       },
-      {
-        icon: "calendar-lock", title: "We lock in $1,499 in writing.",
-        body: "We call or text within 15 minutes, pick your date and send your price in writing.",
-      },
+      { icon: "price-locked", title: "You get one price in writing.", body: "That's the price you pay on moving day." },
     ],
-    finalStep: {
-      icon: "calendar-lock", title: "We lock in $1,499 in writing.",
-      body: "We call or text within 15 minutes, pick your date and send your price in writing.",
-    },
+    finalStep: { icon: "price-locked", title: "You get one price in writing.", body: "That's the price you pay on moving day." },
     faqs: [
       {
-        q: "Why do you need photos?",
-        a: "Photos show us how much there is and anything big or tricky, like a piano or a long walk to the truck. That's how we lock in a flat price without visiting your home first.",
+        q: "Why do you walk my home first?",
+        a: "A price given over the phone is a guess, and guesses grow on moving day. When we see every room, the garage and the stairs ourselves, we can give you one price and stick to it.",
       },
       {
-        q: "What if I leave something out of my photos?",
-        a: "Then we can't give you an accurate quote, and the $1,499 flat rate won't apply. Take photos of everything you're moving: every room, closet, the garage, the patio and any storage, even if you're only taking a few things from it.",
+        q: "Is the walk-through free?",
+        a: "Yes. It's free and there's no obligation. If you don't like the price, you don't book.",
       },
       {
-        q: "How long is my $1,499 held?",
-        a: "7 days from your first visit to this page. The timer at the top shows how long you have left. Send the form before it runs out and we'll hold your rate while we pick your date.",
+        q: "What does a move cost?",
+        a: `${WALKTHROUGH_PRICE_LINE} Bigger homes run more. You get your exact price in writing after the walk-through.`,
       },
-      OFFER_FAQS[1],
+      {
+        q: "What if something gets damaged?",
+        a: "Before we lift anything, we take photos of your furniture, walls and floors with you. If we damage something, tell us and we cover it.",
+      },
+      {
+        q: "My home is smaller than 3 bedrooms. Can you still move me?",
+        a: "Yes. This offer is for 3-bedroom homes and bigger, but we move every size. Ask for a free quote on our quote page or call us.",
+      },
     ],
   },
 ];

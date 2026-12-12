@@ -1,12 +1,15 @@
 import Link from "next/link";
-import { BUSINESS } from "@/content/site";
+import { LEGAL_NAME } from "@/content/site";
 
 /*
  * The one SMS opt-in checkbox, shared by every form that asks for a phone number.
- * Carriers (CTIA / A2P 10DLC) check this wording when approving the texting number, so keep it
- * identical everywhere: unchecked by default, optional, brand name, what we send, frequency,
- * rates, STOP/HELP, and links to the SMS terms and privacy policy. If it changes here, change the
- * "Text messages" section in /terms and /privacy to match.
+ * Klaviyo's toll-free verification (and CTIA / A2P 10DLC) reviewers check this wording and the live
+ * form before approving the texting number, so keep it identical everywhere:
+ *   - its own checkbox, unchecked by default and optional (the form sends without it),
+ *   - the legal business name, matching the name on the Klaviyo SMS application,
+ *   - what we send (marketing and informational, automated), consent not a condition of purchase,
+ *   - frequency, rates, STOP/HELP, and links to the SMS terms and privacy policy.
+ * If it changes here, change the "Text messages" section in /terms and /privacy to match.
  */
 export function SmsConsent({
   checked,
@@ -21,7 +24,7 @@ export function SmsConsent({
   const link = dark ? "underline hover:text-sky" : "font-semibold text-sky-700 underline";
   return (
     <label
-      className={`flex cursor-pointer items-start gap-2.5 text-[11px] leading-4 ${dark ? "text-white/75" : "text-ink-600"}`}
+      className={`flex cursor-pointer items-start gap-2.5 text-xs leading-[1.125rem] ${dark ? "text-white" : "text-ink-600"}`}
     >
       <input
         type="checkbox"
@@ -31,15 +34,15 @@ export function SmsConsent({
         className="mt-0.5 h-4 w-4 shrink-0 accent-sky"
       />
       <span>
-        <strong className={dark ? "text-white" : "text-ink"}>Optional: text me about my quote.</strong> I agree to get texts
-        from {BUSINESS} at the number above about my quote and job, like pricing, scheduling and arrival updates. Msg
-        frequency varies. Msg &amp; data rates may apply. Reply STOP to opt out, HELP for help. Consent isn&apos;t a
-        condition of purchase. See our{" "}
+        <strong className={dark ? "text-white" : "text-ink"}>Optional: text me.</strong> By checking this box, I agree to
+        receive recurring automated marketing and informational text messages from {LEGAL_NAME} at the phone number provided,
+        including quote follow-ups, scheduling and arrival updates, and special offers. Consent is not a condition of purchase.
+        Msg frequency varies. Msg &amp; data rates may apply. Reply STOP to opt out, HELP for help. See our{" "}
         <Link href="/terms#sms" className={link}>
           SMS Terms
         </Link>{" "}
         and{" "}
-        <Link href="/privacy" className={link}>
+        <Link href="/privacy#sms" className={link}>
           Privacy Policy
         </Link>
         .

@@ -1,11 +1,8 @@
 import Image from "next/image";
 import Link from "next/link";
-import {
-  BoxMark,
-  Check,
-} from "@/components/icons";
+import { ArrowUpRight, BoxMark, Check } from "@/components/icons";
 import { Accordion, BeforeAfter, PhotoStrip, ReviewPager } from "@/components/interactive";
-import { QuoteHeroForm } from "@/components/QuoteHeroForm";
+import { OfferForm, StickyClaimBar } from "@/components/OfferForm";
 import { MediaFill, hasMedia } from "@/components/media-fill";
 import { SiteShell } from "@/components/site";
 import {
@@ -20,6 +17,7 @@ import {
   MiniReview,
   Photo,
   RatingBadge,
+  RatingLine,
   ReviewCard,
   ReviewSourceLinks,
   ReviewStrip,
@@ -27,11 +25,13 @@ import {
   SectionTitle,
 } from "@/components/ui";
 import { BEFORE_AFTER } from "@/content/before-after";
-import { HOME_SIZES, HOURLY_PER_MOVER, TRUCK_FEE, moveRange } from "@/content/pricing";
+import { HOME_SIZES, HOURLY_PER_MOVER, TRUCK_FEE, WALKTHROUGH_PRICE_LINE, moveRange } from "@/content/pricing";
+import { findOffer } from "@/content/offers";
 import { REVIEWS, shortReviews } from "@/content/reviews";
 import { businessSchema } from "@/content/schema";
 import { AREA_LINKS, INSTAGRAM, PHONE, PHONE_HREF } from "@/content/site";
 import { media } from "@/lib/media";
+import { MAIN_OFFER } from "@/lib/offer";
 import { pageMeta } from "@/lib/seo";
 
 export const metadata = pageMeta({
@@ -76,6 +76,8 @@ export default function Home() {
       <FreeTools />
       <PhotoStrip items={([1, 2, 3, 4, 5, 6, 7, 8] as const).map((n) => media(`gallery-${n}`))} />
       <InstagramCta />
+      {/* Phones: once the hero form scrolls away, a bar at the bottom jumps back to it or calls. */}
+      <StickyClaimBar button="Book a Free Walk-Through" target="quote" end="site-footer" />
     </SiteShell>
   );
 }
@@ -121,35 +123,51 @@ function HeroArt() {
   );
 }
 
+// The home hero uses the main offer's funnel form (same as its /offers/ page): 3-bedroom homes and bigger,
+// a free walk-through, then one price in writing. Smaller homes are sent to /quote by the form.
+const MAIN = findOffer(MAIN_OFFER)!;
+
 function Hero() {
-  const hero = media("hero");
+  // public/media/hero.* when it exists; until then a real crew photo, and the drawing only if there's neither.
+  const hero = [media("hero"), media("gallery-1")].find(hasMedia);
   return (
-    <section className="bg-ink pb-16 pt-10 lg:pb-20 lg:pt-12">
-      <Container className="grid items-center gap-10 lg:grid-cols-[1.1fr_1fr]">
-        <div className="order-2 lg:order-1">
-          {hasMedia(hero) ? (
-            <div className="relative aspect-[5/4] overflow-hidden rounded-lg offset-sky">
-              <MediaFill media={hero} sizes="(min-width: 1024px) 600px, 100vw" />
+    <section className="bg-ink pb-12 pt-5 sm:pt-10 lg:pb-20 lg:pt-12">
+      <Container className="grid items-center gap-9 lg:grid-cols-[1.1fr_1fr] lg:gap-10">
+        <div className="order-2 mx-auto w-full max-w-[640px] lg:order-1 lg:max-w-none">
+          {hero ? (
+            <div className="relative aspect-[4/3] overflow-hidden rounded-lg offset-sky lg:aspect-[8/7]">
+              <MediaFill media={hero} sizes="(min-width: 1024px) 600px, 100vw" className="object-[50%_40%]" />
             </div>
           ) : (
             <HeroArt />
           )}
-          <MiniReview r={shortReviews("same-day", 1)[0]} tone="dark" className="mt-8 max-w-[460px]" />
+          <MiniReview r={shortReviews("same-day", 1)[0]} tone="dark" className="mx-auto mt-7 max-w-[460px] lg:mx-0 lg:mt-8" />
         </div>
-        <div className="order-1 lg:order-2">
-          <RatingBadge className="mb-6" />
+        <div className="order-1 text-center lg:order-2 lg:text-left">
+          {/* Phones get the one-line rating so the form starts higher on the first screen. */}
+          <div className="mb-4 sm:hidden">
+            <RatingLine tone="dark" className="justify-center" />
+          </div>
+          <div className="mb-6 hidden sm:flex sm:justify-center lg:justify-start">
+            <RatingBadge />
+          </div>
           {/* The H1 carries the search phrase; the big headline below is the brand line. */}
-          <h1 className="text-sm font-bold uppercase tracking-wider text-sky sm:text-base">
+          <h1 className="text-[13px] font-bold uppercase tracking-wider text-sky sm:text-base">
             Las Vegas Movers &amp; Junk Removal
           </h1>
-          <p className="mt-3 text-4xl font-bold leading-[1.1] text-white sm:text-5xl lg:text-[56px]">
+          <p className="mt-2 text-[34px] font-bold leading-[1.08] text-white sm:mt-3 sm:text-5xl lg:text-[56px]">
             Moving shouldn&apos;t be a headache
           </p>
-          <p className="mt-5 max-w-[520px] text-lg font-medium leading-snug text-white/80">
-            Local movers serving the whole valley, with honest pricing and no surprises. Tell us where
-            you&apos;re moving and get a free quote in minutes.
+          <p className="mx-auto mt-3 max-w-[520px] text-base font-medium leading-snug text-white/80 lg:mx-0 sm:mt-5 sm:text-lg">
+            Moving a 3-bedroom home or bigger? We walk it first, then give you one price in writing.{" "}
+            {WALKTHROUGH_PRICE_LINE}
           </p>
-          <QuoteHeroForm />
+          <div
+            id="quote"
+            className="mx-auto mt-6 max-w-[560px] scroll-mt-4 text-left text-white lg:mx-0 sm:mt-8 sm:border sm:border-ink-800 sm:bg-ink-800 sm:p-8 sm:shadow-[8px_8px_0_0_var(--color-sky)]"
+          >
+            <OfferForm offer={MAIN.slug} title={MAIN.formTitle} button={MAIN.button} sizePrompt={MAIN.sizePrompt} funnel />
+          </div>
         </div>
       </Container>
     </section>
@@ -164,21 +182,20 @@ function RatingsBar() {
     { name: "Same day", score: "Same day", count: "Last-minute moves & pickups", icon: "/icons/landing/same-day.svg" },
   ];
   return (
-    <section className="bg-white py-8">
-      <Container className="flex flex-col items-center gap-8 lg:flex-row lg:justify-between lg:gap-12">
+    <section className="border-b border-ink-200 bg-white py-7 lg:py-8">
+      <Container className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between lg:gap-12">
         <p className="shrink-0 text-center text-base font-bold leading-snug text-sky-700 lg:text-left">
-          Local crew. Real people.
-          <br />
+          Local crew. Real people. <br className="hidden lg:block" />
           Real care.
         </p>
-        <div className="grid grid-cols-2 gap-x-6 gap-y-6 md:grid-cols-4 lg:gap-x-10">
+        <div className="grid grid-cols-2 gap-x-4 gap-y-5 md:grid-cols-4 lg:gap-x-10">
           {sites.map((s) => (
-            <div key={s.name} className="flex items-center gap-3" title={s.name}>
-              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-lg bg-sky-100">
-                <Image src={s.icon} alt="" width={44} height={44} />
+            <div key={s.name} className="flex items-start gap-3 sm:items-center" title={s.name}>
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-sky-100 sm:h-14 sm:w-14">
+                <Image src={s.icon} alt="" width={44} height={44} className="h-9 w-9 sm:h-11 sm:w-11" />
               </span>
-              <span>
-                <span className="block text-xl font-semibold leading-none text-ink">{s.score}</span>
+              <span className="min-w-0">
+                <span className="block text-[17px] font-bold leading-tight text-ink sm:text-xl sm:font-semibold sm:leading-none">{s.score}</span>
                 <span className="mt-1 block text-xs leading-snug text-ink-600">{s.count}</span>
               </span>
             </div>
@@ -254,20 +271,31 @@ const SERVICES = [
 
 function ServiceGrid({ items }: { items: { icon: string; title: string; href: string; body: string }[] }) {
   return (
-    <div className="grid gap-x-9 gap-y-14 sm:grid-cols-2 lg:grid-cols-3">
+    // Phones: a tight row per service (icon left, text right). Wider screens: bordered cards. The whole card is the link.
+    <ul className="grid gap-3 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
       {items.map((s) => (
-        <div key={s.title}>
-          <div className="flex h-24 items-end"><Image src={s.icon} alt="" width={140} height={100} /></div>
-          <h3 className="mt-6 text-2xl font-bold leading-tight text-ink">
-            <Link href={s.href} className="hover:text-sky-700">
-              {s.title}
-            </Link>
-          </h3>
-          <Body className="mt-4">{s.body}</Body>
-          <LearnMore href={s.href} />
-        </div>
+        <li
+          key={s.title}
+          className="hover-offset group relative flex gap-4 rounded-lg border border-ink-200 bg-white p-4 sm:flex-col sm:gap-0 sm:p-6"
+        >
+          <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-lg bg-sky-100 sm:h-[88px] sm:w-auto sm:items-end sm:justify-start sm:bg-transparent">
+            <Image src={s.icon} alt="" width={140} height={100} className="h-9 w-auto sm:h-[84px]" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <h3 className="flex items-start justify-between gap-2 text-lg font-bold leading-tight text-ink sm:mt-5 sm:text-[22px]">
+              <Link href={s.href} className="after:absolute after:inset-0 group-hover:text-sky-700">
+                {s.title}
+              </Link>
+              <ArrowUpRight className="mt-1 shrink-0 text-sky-700 sm:hidden" />
+            </h3>
+            <p className="mt-1.5 text-sm leading-6 text-ink sm:mt-3 sm:text-[15px] sm:leading-7">{s.body}</p>
+            <span aria-hidden className="mt-4 hidden items-center gap-2 text-sm font-bold text-sky-700 sm:inline-flex">
+              Learn More <ArrowUpRight />
+            </span>
+          </div>
+        </li>
       ))}
-    </div>
+    </ul>
   );
 }
 
@@ -278,10 +306,10 @@ function Services() {
         <SectionTitle sub="We carry the weight so you don't have to. On time, fast and careful, every time.">
           Las Vegas moving services, start to finish
         </SectionTitle>
-        <div className="mt-12">
+        <div className="mt-8 sm:mt-12">
           <ServiceGrid items={SERVICES} />
         </div>
-        <div className="mt-10">
+        <div className="mt-4 sm:mt-8">
           <LearnMore href="/moving" label="See all moving services" />
         </div>
       </Container>
@@ -293,7 +321,7 @@ function HonestPricing() {
   return (
     <Section>
       <Container>
-        <div className="grid items-start gap-12 lg:grid-cols-2">
+        <div className="grid items-start gap-8 lg:grid-cols-2 lg:gap-12">
           <SectionTitle>
             <Highlight>Honest pricing</Highlight>. No surprises on move day.
           </SectionTitle>
@@ -305,7 +333,7 @@ function HonestPricing() {
             <TruckArt />
           </Photo>
         </div>
-        <div className="mt-12 grid gap-10 lg:grid-cols-[1fr_2fr]">
+        <div className="mt-10 grid gap-8 lg:mt-12 lg:grid-cols-[1fr_2fr] lg:gap-10">
           <Lead>
             You&apos;ll know what you&apos;re paying before we lift a thing. No &ldquo;double the
             quote,&rdquo; no fees snuck in at the end. Competitive pricing, and more of your stuff
@@ -374,11 +402,11 @@ function TruckArt() {
 function CostCalculator() {
   return (
     <Section>
-      <Container className="grid items-center gap-12 lg:grid-cols-2">
+      <Container className="grid items-center gap-9 lg:grid-cols-2 lg:gap-12">
         <Photo
           media={media("calculator-photo")}
           label="Add public/media/calculator-photo.jpg"
-          className="aspect-[4/3.3] lg:mr-4"
+          className="aspect-[16/11] lg:mr-4 lg:aspect-[4/3.3]"
         >
           <svg viewBox="0 0 400 330" className="absolute inset-0 h-full w-full" aria-hidden>
             {[
@@ -453,17 +481,13 @@ const JUNK = [
 function PackedToEmpty() {
   return (
     <Section tone="soft">
-      <Container className="grid grid-cols-1 items-center gap-12 lg:grid-cols-[2fr_3fr]">
+      <Container className="grid grid-cols-1 items-center gap-8 lg:grid-cols-[2fr_3fr] lg:gap-12">
         <div>
           <SectionTitle sub="Drag the slider to see move day when the job's actually finished. Nothing left behind for you to deal with.">
             From packed to <Highlight>empty</Highlight>. Every room, every box.
           </SectionTitle>
-          <p className="mt-6 text-xs text-ink-600">
-            Real Las Vegas homes. &ldquo;After&rdquo; views are digitally edited from the same photo to
-            show the cleared room.
-          </p>
         </div>
-        <div className="mr-4 min-w-0">
+        <div className="min-w-0 lg:mr-4">
           <BeforeAfter pairs={BEFORE_AFTER} />
         </div>
       </Container>
@@ -475,7 +499,7 @@ function JunkRemoval() {
   return (
     <Section>
       <Container>
-        <div className="grid items-center gap-12 lg:grid-cols-2">
+        <div className="grid items-center gap-8 lg:grid-cols-2 lg:gap-12">
           <SectionTitle sub="Junk removal across Las Vegas, Henderson and Summerlin. One item or a whole house, honest pricing and no heavy lifting for you.">
             <Highlight>Junk gone today.</Highlight> We haul it, you relax
           </SectionTitle>
@@ -495,10 +519,10 @@ function JunkRemoval() {
             </svg>
           </Photo>
         </div>
-        <div className="mt-12">
+        <div className="mt-10 sm:mt-12">
           <ServiceGrid items={JUNK} />
         </div>
-        <div className="mt-10">
+        <div className="mt-4 sm:mt-8">
           <LearnMore href="/junk-removal" label="See all junk removal services" />
         </div>
       </Container>
@@ -541,20 +565,20 @@ function SoundFamiliar() {
           Bad mover stories? Not here.
         </SectionTitle>
         <Lead className="mt-5 max-w-[760px]">The headaches people tell us about, and how we handle each one</Lead>
-        <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-8 grid gap-3 sm:mt-10 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">
           {HEADACHES.map((h) => (
-            <article key={h.worry} className="flex flex-col rounded-lg bg-white p-6">
-              <p className="text-sm font-semibold text-ink/60 line-through decoration-sky-600 decoration-2">
+            <article key={h.worry} className="flex flex-col rounded-lg border-l-4 border-sky bg-white p-5 sm:p-6">
+              <p className="text-sm font-semibold leading-snug text-ink-600 line-through decoration-sky-600 decoration-2">
                 {h.worry}
               </p>
-              <p className="mt-4 flex gap-2 text-[15px] font-semibold leading-snug text-ink">
+              <p className="mt-3 flex gap-2 text-[15px] font-semibold leading-snug text-ink sm:mt-4">
                 <Check className="mt-0.5 shrink-0" />
                 {h.fix}
               </p>
             </article>
           ))}
         </div>
-        <div className="mt-10">
+        <div className="mt-8 sm:mt-10">
           <BrandButton href="#quote">Get a Free Quote</BrandButton>
         </div>
       </Container>
@@ -595,7 +619,7 @@ function ValleyMap() {
             className="group absolute flex -translate-x-1/2 -translate-y-full flex-col items-center"
             style={{ left: `${x}%`, top: `${y}%` }}
           >
-            <span className="whitespace-nowrap rounded bg-white px-2 py-0.5 text-xs font-bold text-ink transition-colors group-hover:bg-sky sm:text-xs">
+            <span className="whitespace-nowrap rounded bg-white px-1.5 py-0.5 text-[11px] font-bold text-ink transition-colors group-hover:bg-sky sm:px-2 sm:text-xs">
               {a.label}
             </span>
             <span className="mt-0.5 h-3 w-3 rounded-full border-2 border-white bg-sky" aria-hidden />
@@ -664,7 +688,7 @@ function ServiceArea() {
         <SectionTitle>
           Proudly serving the <Highlight>whole Las Vegas valley</Highlight>
         </SectionTitle>
-        <div className="mt-10 grid items-center gap-12 lg:grid-cols-[1.4fr_1fr]">
+        <div className="mt-8 grid items-center gap-9 lg:mt-10 lg:grid-cols-[1.4fr_1fr] lg:gap-12">
           <ValleyMap />
           <div>
             <Body>
@@ -672,7 +696,7 @@ function ServiceArea() {
               everywhere in between. We know the valley, so we show up on time and get right to
               work. Moving across town or clearing out the garage, one call gets it handled.
             </Body>
-            <div className="mt-8 flex flex-wrap items-center gap-6">
+            <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-1 sm:mt-8">
               <BrandButton href="#quote">Get a Free Quote</BrandButton>
               <LearnMore href="/service-areas" label="See our service areas" />
             </div>
@@ -685,7 +709,7 @@ function ServiceArea() {
 
 function Reviews() {
   // First 12 only (3 pages); the full list lives on /reviews.
-  const cards = REVIEWS.slice(0, 12).map((r, i) => <ReviewCard key={i} r={r} i={i % 4} />);
+  const cards = REVIEWS.slice(0, 12).map((r, i) => <ReviewCard key={i} r={r} i={i % 4} clamp />);
   const pages = Array.from({ length: Math.ceil(cards.length / 4) }, (_, p) => cards.slice(p * 4, p * 4 + 4));
   return (
     <Section>
@@ -698,7 +722,7 @@ function Reviews() {
           <LearnMore href="#quote" label="Get your free quote" />
         </div>
         <ReviewSourceLinks className="mt-6" />
-        <div className="mt-10">
+        <div className="mt-8 sm:mt-10">
           <ReviewPager pages={pages} />
         </div>
       </Container>
@@ -713,7 +737,7 @@ function OnTime() {
         <SectionTitle>
           Your movers actually show up on time
         </SectionTitle>
-        <div className="mt-10 grid items-center gap-12 lg:grid-cols-[1fr_1.4fr]">
+        <div className="mt-6 grid items-center gap-8 lg:mt-10 lg:grid-cols-[1fr_1.4fr] lg:gap-12">
           <Body>
             Paying by the hour while the crew stands around? Not with us. We show up when we say we
             will, call when we&apos;re on the way and keep moving until the last box is in. Fast,
@@ -814,23 +838,31 @@ function FreeTools() {
           </Link>{" "}
           to plan your move, then get an exact quote in minutes
         </Lead>
-        <div className="mt-10 grid gap-x-7 gap-y-12 sm:grid-cols-2 lg:grid-cols-4">
+        {/* Phones: thumbnail beside the text, so four guides fit in about two screens instead of five. */}
+        <div className="mt-8 grid gap-6 sm:mt-10 sm:grid-cols-2 sm:gap-x-7 sm:gap-y-12 lg:grid-cols-4">
           {posts.map((p) => (
-            <article key={p.title}>
-              <div className="relative aspect-[8/5.6] overflow-hidden rounded-lg" style={{ background: p.media.tone }}>
+            <article key={p.title} className="group relative flex gap-4 sm:block">
+              <div
+                className="relative aspect-square w-24 shrink-0 self-start overflow-hidden rounded-lg sm:aspect-[8/5.6] sm:w-auto"
+                style={{ background: p.media.tone }}
+              >
                 {hasMedia(p.media) ? (
-                  <MediaFill media={p.media} sizes="(min-width: 1024px) 270px, (min-width: 640px) 50vw, 100vw" />
+                  <MediaFill media={p.media} sizes="(min-width: 1024px) 270px, (min-width: 640px) 50vw, 96px" />
                 ) : (
-                  <BoxMark className="absolute right-3 top-3 h-14 w-14 text-white/80" />
+                  <BoxMark className="absolute right-3 top-3 h-8 w-8 text-white/80 sm:h-14 sm:w-14" />
                 )}
               </div>
-              <h3 className="mt-5 text-lg font-bold leading-snug text-ink">
-                <Link href={p.href} className="hover:text-sky-700">
-                  {p.title}
-                </Link>
-              </h3>
-              <Body className="mt-3">{p.body}</Body>
-              <LearnMore href={p.href} />
+              <div className="min-w-0">
+                <h3 className="text-base font-bold leading-snug text-ink sm:mt-5 sm:text-lg">
+                  <Link href={p.href} className="after:absolute after:inset-0 group-hover:text-sky-700">
+                    {p.title}
+                  </Link>
+                </h3>
+                <p className="mt-1.5 text-sm leading-6 text-ink sm:mt-3 sm:text-[15px] sm:leading-7">{p.body}</p>
+                <span aria-hidden className="mt-4 hidden items-center gap-2 text-sm font-bold text-sky-700 sm:inline-flex">
+                  Learn More <ArrowUpRight />
+                </span>
+              </div>
             </article>
           ))}
         </div>
@@ -843,7 +875,7 @@ function InstagramCta() {
   return (
     <Section>
       <Container className="flex items-center gap-4">
-        <Image src="/icons/landing/instagram.svg" alt="" width={48} height={48} />
+        <Image src="/icons/landing/instagram.svg" alt="" width={48} height={48} className="shrink-0" />
         <div>
           <p className="text-lg font-bold text-ink">Moving shouldn&apos;t be a headache</p>
           <p className="text-sm font-semibold text-ink">

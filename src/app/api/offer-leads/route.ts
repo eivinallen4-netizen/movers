@@ -1,10 +1,12 @@
 import { cookies } from "next/headers";
 import { after } from "next/server";
-import { CLOCKED_OFFERS, validateOfferLead, type OfferLeadPayload } from "@/lib/offer";
+import { CLOCKED_OFFERS, OFFER_LABELS, splitName, validateOfferLead, type OfferLeadPayload } from "@/lib/offer";
 import { HOLD_COOKIE, holdNote, parseHoldStart } from "@/lib/offer-clock";
 import { dbEnabled, saveOfferLead } from "@/lib/server/db";
 import { pushOfferLead } from "@/lib/server/handoff";
 import { housecallEnabled, offerLeadNotes, sendOfferLead } from "@/lib/server/housecall";
+import { sendKlaviyoLead } from "@/lib/server/klaviyo";
+import { sendMetaLead } from "@/lib/server/meta-capi";
 import { clientIp, rateLimit, tooMany } from "@/lib/server/rate-limit";
 
 /* Short form on the /offers/* ad pages. Same flow as /api/leads: save first, then hand off. */
@@ -42,6 +44,26 @@ export async function POST(req: Request) {
     return Response.json({ error: "We couldn't send your request. Please call us instead." }, { status: 503 });
   }
 
+  // The lead got through: tell Meta from the server too, and start the follow-up texts, once the response has gone out.
+  const accepted = (id: string | null) => {
+    after(() => sendMetaLead(req, l));
+    const { first, last } = splitName(l.name);
+    after(() =>
+      sendKlaviyoLead({
+        id,
+        firstName: first,
+        lastName: last === "-" ? "" : last,
+        phone: l.phone,
+        email: l.email,
+        smsConsent: l.smsConsent,
+        source: OFFER_LABELS[l.offer],
+        summary: offerLeadNotes(l),
+        details: { move_size: l.moveSize || "", move_date: l.moveDate || "" },
+      }),
+    );
+    return Response.json({ ok: true, id });
+  };
+
   let leadId: string | null = null;
   if (dbEnabled()) {
     try {
@@ -56,16 +78,16 @@ export async function POST(req: Request) {
       // These leads were promised a reply within 15 minutes, so it goes straight to the Job inbox.
       const id = leadId;
       after(() => pushOfferLead(id, l));
-      return Response.json({ ok: true, id });
+      return accepted(id);
     }
     try {
       await sendOfferLead(l);
-      return Response.json({ ok: true, id: null });
+      return accepted(null);
     } catch (err) {
       console.error(`[offer-leads] HouseCall Pro failed and the lead isn't saved anywhere:\n${l.name}\n${offerLeadNotes(l)}`, err);
     }
   }
 
-  if (leadId) return Response.json({ ok: true, id: leadId });
+  if (leadId) return accepted(leadId);
   return Response.json({ error: "We couldn't send your request. Please try again or call us." }, { status: 502 });
 }

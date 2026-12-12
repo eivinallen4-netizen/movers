@@ -1,13 +1,26 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, type ChangeEvent, type ReactNode } from "react";
+import Link from "next/link";
 import { ArrowUpRight, Camera, Check, Lock, Phone } from "./icons";
 import { FormAgreement, SmsConsent } from "./SmsConsent";
+import { WALKTHROUGH_PRICE_LINE } from "@/content/pricing";
 import { PHONE, PHONE_HREF } from "@/content/site";
 import { uploadPhoto } from "@/lib/image";
-import { AD_PARAMS, CONFIRMED_SEGMENT, CONFIRMED_URL_OFFERS, MOVE_SIZES, PHOTO_STEPS, type MoveSize, type OfferPhoto, type OfferSlug, type PhotoKind } from "@/lib/offer";
+import { adSource, pixelBrowserId } from "@/lib/ad-source";
+import {
+  CONFIRMED_SEGMENT,
+  CONFIRMED_URL_OFFERS,
+  MOVE_SIZES,
+  PHOTO_STEPS,
+  SCREENED_OFFERS,
+  type MoveSize,
+  type OfferPhoto,
+  type OfferSlug,
+  type PhotoKind,
+} from "@/lib/offer";
 import { trackLead, trackQuoteStart } from "@/lib/pixel";
-import { normalizePhone, type Errors } from "@/lib/quote";
+import { normalizePhone, todayInVegas, type Errors } from "@/lib/quote";
 
 /** Wording for the photo step after the form, by what we're asking for. */
 const PHOTO_COPY: Record<
@@ -30,7 +43,7 @@ const PHOTO_COPY: Record<
 > = {
   quote: {
     title: "Snap a photo of your quote",
-    body: "A clear photo or screenshot of every page lets us check it before we call. We'll still call or text within 15 minutes.",
+    body: "A clear photo or screenshot of every page lets us check it before we call. We'll still call within 15 minutes.",
     camera: "Take a photo",
     library: "Upload",
     label: "",
@@ -38,12 +51,12 @@ const PHOTO_COPY: Record<
     send: "Send my quote",
     later: "I'll send it when you contact me",
     off: "Photo upload isn't available right now. No problem: send it to us when we contact you.",
-    sent: "We have your quote. We'll look it over and call or text you within 15 minutes with what we find.",
-    notSent: "We'll call or text you within 15 minutes. Have your quote handy and you can send it to us then.",
+    sent: "We have your quote. We'll look it over and call you within 15 minutes with what we find.",
+    notSent: "We'll call you within 15 minutes. Have your quote handy and you can send it to us then.",
   },
   home: {
     title: "Photograph everything you're moving",
-    body: "Take photos of every room and tell us which room each one is. This is how we lock in your flat price. We'll still call or text within 15 minutes.",
+    body: "Take photos of every room and tell us which room each one is. This is how we lock in your flat price. We'll still call within 15 minutes.",
     warning: {
       title: "Miss something and the flat rate won't apply.",
       body: "If it's not in your photos, we can't give you an accurate quote. Include closets, the garage, the patio and any storage.",
@@ -55,14 +68,25 @@ const PHOTO_COPY: Record<
     send: "Send my photos",
     later: "I'll text them when you contact me",
     off: "Photo upload isn't available right now. No problem: text them to us when we contact you.",
-    sent: "We have your photos. We'll call or text you within 15 minutes to lock in your price in writing.",
+    sent: "We have your photos. We'll call you within 15 minutes to lock in your price in writing.",
     notSent:
-      "We'll call or text you within 15 minutes. Keep your phone handy and text us photos of everything you're moving then. Anything missing from your photos isn't covered by the flat rate.",
+      "We'll call you within 15 minutes. Keep your phone handy and text us photos of everything you're moving then. Anything missing from your photos isn't covered by the flat rate.",
   },
 };
 
 type Photo = { id: string; name: string; preview: string; label: string; url?: string; error?: string };
-type Stage = "size" | "form" | "photo" | "done";
+/** "date", "price" and "unfit" (turned away) only happen on screened offers (SCREENED_OFFERS). */
+type Stage = "size" | "date" | "price" | "name" | "form" | "photo" | "done" | "unfit";
+/** The funnel's screens, for the review shown under each one. "phone" is the "form" stage. */
+export type FunnelStep = "size" | "date" | "price" | "name" | "phone" | "photo" | "done";
+
+/** One line under each move-size card on the funnel, so people can find themselves fast. */
+const SIZE_HINTS: Record<MoveSize, { badge: string; hint: string }> = {
+  "Studio or 1 bedroom": { badge: "1", hint: "Apartment, condo or small home" },
+  "2 bedrooms": { badge: "2", hint: "Townhome or smaller house" },
+  "3 bedrooms": { badge: "3", hint: "Most family homes" },
+  "4+ bedrooms": { badge: "4+", hint: "Big home, full garage" },
+};
 type Contact = "name" | "phone";
 
 const inputCls = (invalid?: boolean) =>
@@ -85,8 +109,10 @@ function contactError(k: Contact, v: string) {
 
 /**
  * The short form on the /offers/* ad pages. Step 1 is one tap (move size) to get them started;
- * step 2 is just name, phone and SMS consent (we call or text, so nothing else is needed).
+ * step 2 is just name, phone and SMS consent (we call, so nothing else is needed; texts only if they tick the box).
  * Offers in PHOTO_STEPS then ask for photos (of their current quote, or of their home), or let them send them later.
+ * Offers in SCREENED_OFFERS only take bigger homes: a smaller one is turned away with a link to the normal quote
+ * form, and the funnel also asks the move date and whether the usual price range works before the contact details.
  */
 export function OfferForm({
   offer,
@@ -94,6 +120,9 @@ export function OfferForm({
   button,
   sizePrompt = "How big is your move?",
   checklist,
+  funnel = false,
+  intro,
+  reviews,
 }: {
   offer: OfferSlug;
   /** Heading on the form card. */
@@ -103,13 +132,27 @@ export function OfferForm({
   sizePrompt?: string;
   /** Shown on the thank-you screen (the red-flags checklist on the second-opinion page). */
   checklist?: ReactNode;
+  /** One question per screen (name and phone get their own steps), with a Back link on each. */
+  funnel?: boolean;
+  /** Funnel only: the offer's headline and one line under it, above the first question. */
+  intro?: { headline: string; sub: string };
+  /** A customer review under each screen of the funnel. */
+  reviews?: Partial<Record<FunnelStep, ReactNode>>;
 }) {
   const photoStep = PHOTO_STEPS[offer];
-  const totalSteps = photoStep ? 3 : 2;
+  const screen = SCREENED_OFFERS[offer];
+  // The screens before the form is sent, in order. The classic card asks name and phone together.
+  const order: Stage[] = !funnel ? ["size", "form"] : screen ? ["size", "date", "price", "name", "form"] : ["size", "name", "form"];
+  const totalSteps = order.length + (photoStep ? 1 : 0);
+  // Step number of each stage, for the progress bar.
+  const stepOf = (st: Stage) => Math.max(1, order.indexOf(st) + 1);
   const [d, setD] = useState({
     moveSize: "" as MoveSize | "",
+    // YYYY-MM-DD, or "" when not asked or skipped.
+    moveDate: "",
     name: "",
     phone: "",
+    // The optional SMS checkbox: unchecked until the customer ticks it.
     smsConsent: false,
     company: "",
   });
@@ -118,15 +161,30 @@ export function OfferForm({
   const [status, setStatus] = useState<"idle" | "sending">("idle");
   const [submitError, setSubmitError] = useState("");
   const [stage, setStage] = useState<Stage>("size");
+  // Which question turned them away, so "Back" returns to it.
+  const [unfitFrom, setUnfitFrom] = useState<"size" | "price">("size");
   const [leadId, setLeadId] = useState<string | null>(null);
   const [sentPhotos, setSentPhotos] = useState(false);
   const nameRef = useRef<HTMLInputElement>(null);
+  const phoneRef = useRef<HTMLInputElement>(null);
+  const cardTop = useRef<HTMLDivElement>(null);
   const picked = useRef(false);
+  // InitiateCheckout is sent once, and only for a home size the offer takes.
+  const started = useRef(false);
 
-  // Straight into the name field after the step-1 tap (never on page load, which would pop the keyboard).
+  // Straight into the next field after each tap (never on page load, which would pop the keyboard).
   useEffect(() => {
-    if (stage === "form" && picked.current) nameRef.current?.focus();
-  }, [stage]);
+    if (!picked.current) return;
+    if (stage === "name" || (stage === "form" && !funnel)) nameRef.current?.focus();
+    else if (stage === "form") phoneRef.current?.focus();
+  }, [stage, funnel]);
+
+  // Funnel screens differ in height: keep the top of the card in view when moving between them.
+  useEffect(() => {
+    if (!funnel || !picked.current) return;
+    const el = cardTop.current;
+    if (el && el.getBoundingClientRect().top < 0) el.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [stage, funnel]);
 
   // Form sent: the address bar becomes /offers/<slug>/confirmed (query string kept). replaceState, so
   // Back leaves the page instead of landing on the old URL with the photo step still showing.
@@ -134,6 +192,8 @@ export function OfferForm({
   useEffect(() => {
     if (!sent || !CONFIRMED_URL_OFFERS.includes(offer)) return;
     const { pathname, search } = window.location;
+    // Only the offer pages have a /confirmed route; the home page keeps its URL.
+    if (!pathname.startsWith("/offers/")) return;
     const base = pathname.replace(/\/+$/, "");
     if (base.endsWith(`/${CONFIRMED_SEGMENT}`)) return;
     window.history.replaceState(null, "", `${base}/${CONFIRMED_SEGMENT}${search}`);
@@ -152,11 +212,33 @@ export function OfferForm({
   };
   const valid = (k: Contact) => Boolean(touched[k]) && !contactError(k, d[k]);
 
+  function turnAway(from: "size" | "price") {
+    setUnfitFrom(from);
+    setStage("unfit");
+  }
+
   function pickSize(size: MoveSize) {
     set("moveSize", size);
-    if (!picked.current) trackQuoteStart({ content_name: offer, content_category: size });
     picked.current = true;
-    setStage("form");
+    // Too small for this offer: nothing is tracked or sent, they get the normal quote form instead.
+    if (screen && !screen.sizes.includes(size)) return turnAway("size");
+    if (!started.current) trackQuoteStart({ content_name: offer, content_category: size });
+    started.current = true;
+    setStage(order[1]);
+  }
+
+  function nextFromDate() {
+    // Phones don't all enforce the input's min date, so it's checked here too.
+    const err = !d.moveDate ? "Pick your move date, or tap “I don't have a date yet”." : d.moveDate < todayInVegas() ? "Move date can't be in the past." : "";
+    setErrors((e) => ({ ...e, moveDate: err }));
+    if (!err) setStage("price");
+  }
+
+  function nextFromName() {
+    const err = contactError("name", d.name);
+    setErrors((e) => ({ ...e, name: err }));
+    setTouched((t) => ({ ...t, name: true }));
+    if (!err) setStage("form");
   }
 
   async function submit() {
@@ -164,26 +246,30 @@ export function OfferForm({
     const e: Errors = Object.fromEntries(keys.map((k) => [k, contactError(k, d[k])]));
     setErrors(e);
     setTouched({ name: true, phone: true });
+    if (funnel && e.name) return setStage("name");
     if (Object.values(e).some(Boolean)) return;
 
     setStatus("sending");
     setSubmitError("");
-    const sp = new URLSearchParams(window.location.search);
-    const ad = Object.fromEntries(AD_PARAMS.flatMap((k) => (sp.get(k) ? [[k, sp.get(k)!.slice(0, 300)]] : [])));
+    // One id for this lead, sent by the browser pixel and by the server, so Meta counts it once.
+    const eventId = crypto.randomUUID();
+    const pixel = navigator.globalPrivacyControl ? undefined : { eventId, fbp: pixelBrowserId() };
     try {
       const res = await fetch("/api/offer-leads", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...d, offer, page: window.location.pathname, ad }),
+        body: JSON.stringify({ ...d, offer, page: window.location.pathname, ad: adSource(), pixel }),
       });
       const data = (await res.json().catch(() => ({}))) as { id?: string | null; error?: string; errors?: Errors };
       if (!res.ok) {
         if (data.errors) setErrors(data.errors);
+        if (funnel && data.errors?.name) setStage("name");
+        if (screen && data.errors?.moveSize) turnAway("size");
         setSubmitError(data.error ?? "Something went wrong. Please try again or call us.");
         setStatus("idle");
         return;
       }
-      trackLead({ content_name: offer });
+      trackLead({ content_name: offer, ...(d.moveSize ? { content_category: d.moveSize } : {}) }, eventId);
       setLeadId(data.id ?? null);
       setStage(photoStep && data.id ? "photo" : "done");
     } catch {
@@ -194,16 +280,20 @@ export function OfferForm({
 
   if (stage === "photo" && leadId && photoStep) {
     return (
-      <QuotePhotoStep
-        leadId={leadId}
-        kind={photoStep.kind}
-        max={photoStep.max}
-        labels={photoStep.labels}
-        onDone={(sent) => {
-          setSentPhotos(sent);
-          setStage("done");
-        }}
-      />
+      <>
+        <QuotePhotoStep
+          leadId={leadId}
+          kind={photoStep.kind}
+          max={photoStep.max}
+          step={totalSteps}
+          labels={photoStep.labels}
+          onDone={(sent) => {
+            setSentPhotos(sent);
+            setStage("done");
+          }}
+        />
+        {reviews?.photo}
+      </>
     );
   }
 
@@ -219,19 +309,319 @@ export function OfferForm({
         <p className="mt-3 text-base leading-7 text-white/85">
           {photoStep
             ? PHOTO_COPY[photoStep.kind][sentPhotos ? "sent" : "notSent"]
-            : "We'll call or text you within 15 minutes to lock in your price and date."}
+            : screen
+              ? "We'll call you within 15 minutes to book your free walk-through. After we see your home, you get one price in writing."
+              : "We'll call you within 15 minutes to lock in your price and date."}
         </p>
         <a href={PHONE_HREF} className="mt-5 inline-flex h-12 items-center gap-2 bg-white px-6 text-sm font-bold text-ink transition hover:bg-sky-100">
           <Phone width={16} height={16} /> Can&apos;t wait? Call {PHONE}
         </a>
         {checklist}
+        {reviews?.done}
+      </div>
+    );
+  }
+
+  if (stage === "unfit") {
+    return (
+      // aria-live, not role="status": the sticky bar reads role="status" as "form sent".
+      <div ref={cardTop} aria-live="polite" className="scroll-mt-4">
+        <p className="text-2xl font-bold leading-tight">
+          {unfitFrom === "size" ? "This offer is for 3-bedroom homes and bigger." : "No problem. This offer isn't the right fit."}
+        </p>
+        <p className="mt-3 text-base leading-7 text-white/85">
+          {unfitFrom === "size"
+            ? "We still move smaller homes. Tell us about your move and we'll send you a free quote."
+            : "We can still quote your move. Tell us about it and we'll send you a free quote."}
+        </p>
+        <Link
+          href="/quote"
+          className="mt-5 flex h-14 w-full items-center justify-center gap-2 bg-sky px-6 text-sm font-bold uppercase text-ink transition hover:bg-sky-600"
+        >
+          Get a free quote <ArrowUpRight />
+        </Link>
+        <a href={PHONE_HREF} className="mt-3 flex h-12 w-full items-center justify-center gap-2 bg-white px-6 text-sm font-bold text-ink transition hover:bg-sky-100">
+          <Phone width={16} height={16} /> Or call {PHONE}
+        </a>
+        <button
+          type="button"
+          onClick={() => setStage(unfitFrom)}
+          className="mt-3 w-full py-2 text-sm font-bold text-white/75 underline underline-offset-4 transition hover:text-sky"
+        >
+          {unfitFrom === "size" ? "Picked the wrong size? Go back" : "Go back"}
+        </button>
+      </div>
+    );
+  }
+
+  if (funnel) return funnelScreen();
+
+  function funnelScreen() {
+    // Back goes to the screen before this one.
+    const back = () => (
+      <button
+        type="button"
+        onClick={() => setStage(order[order.indexOf(stage) - 1] ?? "size")}
+        className="text-sm font-bold text-white/75 transition hover:text-sky"
+      >
+        &lsaquo; Back
+      </button>
+    );
+    const nextButton = (
+      <button
+        type="submit"
+        className="mt-5 flex h-14 w-full items-center justify-center gap-2 bg-sky px-6 text-sm font-bold uppercase text-ink transition hover:bg-sky-600"
+      >
+        Next <ArrowUpRight />
+      </button>
+    );
+    const progress = (
+      <StepProgress step={stepOf(stage)} total={totalSteps} note={stage === "size" ? "Takes about 30 seconds" : "Almost there"} />
+    );
+    const question = (q: string, sub?: string) => (
+      <>
+        <h2 className="mt-5 text-center text-[24px] font-bold leading-tight sm:mt-7 sm:text-[30px]">{q}</h2>
+        {sub && <p className="mt-2 text-center text-sm leading-6 text-white/80">{sub}</p>}
+      </>
+    );
+
+    if (stage === "size") {
+      return (
+        <div ref={cardTop} className="scroll-mt-4">
+          {progress}
+          {/* What the offer is, before the first question, so nobody has to guess what they're answering for. */}
+          {intro && (
+            <div className="mt-4 text-center sm:mt-6">
+              <h1 className="text-[25px] font-bold leading-[1.15] sm:text-4xl">{intro.headline}</h1>
+              <p className="mt-2 text-sm font-semibold leading-snug text-white/80 sm:mt-3 sm:text-base">{intro.sub}</p>
+            </div>
+          )}
+          <h2
+            className={
+              intro
+                ? "mt-5 text-center text-lg font-bold text-sky sm:mt-7 sm:text-xl"
+                : "mt-3 text-center text-[22px] font-bold leading-tight sm:mt-5 sm:text-[28px]"
+            }
+          >
+            {sizePrompt}
+          </h2>
+          {/* Four big white tiles, two by two: one tap answers the question and moves on. */}
+          <div role="group" aria-label={sizePrompt} className="mt-3 grid grid-cols-2 gap-3 sm:mt-4">
+            {MOVE_SIZES.map((s) => (
+              <button
+                key={s}
+                type="button"
+                aria-pressed={d.moveSize === s}
+                onClick={() => pickSize(s)}
+                className="flex min-h-[116px] flex-col items-center justify-center gap-1.5 border-2 border-white bg-white px-2 py-3 text-center text-ink transition hover:border-sky hover:bg-sky-100 aria-pressed:border-sky aria-pressed:bg-sky-100 sm:min-h-[140px]"
+              >
+                <span aria-hidden className="flex h-11 w-11 shrink-0 items-center justify-center bg-sky text-lg font-extrabold sm:h-12 sm:w-12 sm:text-xl">
+                  {SIZE_HINTS[s].badge}
+                </span>
+                <span className="block text-[15px] font-bold leading-tight sm:text-lg">{s}</span>
+                <span className="block text-[12px] leading-4 text-ink-600 sm:text-[13px]">{SIZE_HINTS[s].hint}</span>
+              </button>
+            ))}
+          </div>
+          <p className="mt-4 flex items-center justify-center gap-1.5 text-center text-xs font-semibold text-white/70">
+            <Lock className="shrink-0" /> Free, no obligation. A real person calls within 15 minutes.
+          </p>
+          {reviews?.size}
+        </div>
+      );
+    }
+
+    if (stage === "date") {
+      return (
+        <div ref={cardTop} className="scroll-mt-4">
+          <form
+            noValidate
+            onSubmit={(ev) => {
+              ev.preventDefault();
+              nextFromDate();
+            }}
+          >
+            {back()}
+            <div className="mt-3">{progress}</div>
+            {question("When are you moving?", `${d.moveSize}. Got it, we move a lot of those.`)}
+            <div className="mt-4">
+              <Field label="Move date" error={errors.moveDate}>
+                {(p) => (
+                  <input
+                    {...p}
+                    type="date"
+                    min={todayInVegas()}
+                    value={d.moveDate}
+                    onChange={(ev) => set("moveDate", ev.target.value)}
+                    className={`${inputCls(p["aria-invalid"])} block min-w-0 max-w-full appearance-none [&::-webkit-date-and-time-value]:text-left`}
+                  />
+                )}
+              </Field>
+            </div>
+            {nextButton}
+            <button
+              type="button"
+              onClick={() => {
+                set("moveDate", "");
+                setErrors((e) => ({ ...e, moveDate: "" }));
+                setStage("price");
+              }}
+              className="mt-3 w-full py-2 text-sm font-bold text-white underline underline-offset-4 transition hover:text-sky"
+            >
+              I don&apos;t have a date yet
+            </button>
+          </form>
+          {reviews?.date}
+        </div>
+      );
+    }
+
+    if (stage === "price") {
+      return (
+        <div ref={cardTop} className="scroll-mt-4">
+          {back()}
+          <div className="mt-3">{progress}</div>
+          {question(
+            WALKTHROUGH_PRICE_LINE,
+            `${d.moveSize === "4+ bedrooms" ? "Homes with 4 or more bedrooms run more. " : ""}You get your exact price in writing after a free walk-through.`,
+          )}
+          <p className="mt-5 text-center text-lg font-bold text-sky">Does that work for your move?</p>
+          <div role="group" aria-label="Does that price range work for your move?" className="mt-3 grid gap-3">
+            <button
+              type="button"
+              onClick={() => setStage("name")}
+              className="flex h-14 w-full items-center justify-center gap-2 bg-sky px-6 text-sm font-bold uppercase text-ink transition hover:bg-sky-600"
+            >
+              Yes, that works <ArrowUpRight />
+            </button>
+            <button
+              type="button"
+              onClick={() => turnAway("price")}
+              className="flex h-14 w-full items-center justify-center border-2 border-white/40 px-6 text-sm font-bold uppercase text-white transition hover:border-sky hover:text-sky"
+            >
+              No, I need it lower
+            </button>
+          </div>
+          {reviews?.price}
+        </div>
+      );
+    }
+
+    if (stage === "name") {
+      return (
+        <div ref={cardTop} className="scroll-mt-4">
+          <form
+            noValidate
+            onSubmit={(ev) => {
+              ev.preventDefault();
+              nextFromName();
+            }}
+          >
+            {back()}
+            <div className="mt-3">{progress}</div>
+            {question("What's your name?", screen ? "Good news: your move fits. Two quick things and we'll call you." : `${d.moveSize}. Got it, we move a lot of those.`)}
+            <div className="mt-4">
+              <Field label="Name" error={errors.name} valid={valid("name")}>
+                {(p) => (
+                  <input
+                    {...p}
+                    ref={nameRef}
+                    autoComplete="name"
+                    maxLength={120}
+                    value={d.name}
+                    onChange={(ev) => set("name", ev.target.value)}
+                    onBlur={() => blur("name")}
+                    className={inputCls(p["aria-invalid"])}
+                  />
+                )}
+              </Field>
+            </div>
+            {nextButton}
+          </form>
+          {reviews?.name}
+        </div>
+      );
+    }
+
+    const first = d.name.trim().split(/\s+/)[0];
+    return (
+      <div ref={cardTop} className="scroll-mt-4">
+        <form
+          noValidate
+          onSubmit={(ev) => {
+            ev.preventDefault();
+            if (status !== "sending") void submit();
+          }}
+        >
+          {back()}
+          <div className="mt-3">{progress}</div>
+          {question(
+            `Thanks, ${first}. What's the best number to reach you?`,
+            screen ? "We call within 15 minutes to book your free walk-through." : "We call within 15 minutes to pick your date.",
+          )}
+
+          {/* Honeypot: invisible to people, tempting to bots. */}
+          <div aria-hidden className="absolute -left-[9999px] h-0 w-0 overflow-hidden">
+            <label>
+              Company
+              <input tabIndex={-1} autoComplete="off" value={d.company} onChange={(ev) => set("company", ev.target.value)} />
+            </label>
+          </div>
+
+          <div className="mt-4">
+            <Field label="Phone" error={errors.phone} valid={valid("phone")}>
+              {(p) => (
+                <input
+                  {...p}
+                  ref={phoneRef}
+                  type="tel"
+                  inputMode="tel"
+                  autoComplete="tel"
+                  placeholder="(702) 555-0134"
+                  maxLength={20}
+                  value={d.phone}
+                  onChange={(ev) => set("phone", formatPhoneInput(ev.target.value))}
+                  onBlur={() => blur("phone")}
+                  className={inputCls(p["aria-invalid"])}
+                />
+              )}
+            </Field>
+          </div>
+
+          <div className="mt-5">
+            <SmsConsent tone="dark" checked={d.smsConsent} onChange={(v) => set("smsConsent", v)} />
+          </div>
+
+          {submitError && (
+            <p role="alert" className="mt-5 border-l-4 border-red-600 bg-red-50 px-3 py-2 text-sm font-bold text-red-700">
+              {submitError}
+            </p>
+          )}
+
+          <button
+            type="submit"
+            disabled={status === "sending"}
+            className="mt-5 flex h-14 w-full items-center justify-center gap-2 bg-sky px-6 text-sm font-bold uppercase text-ink transition hover:bg-sky-600 disabled:opacity-60"
+          >
+            {status === "sending" ? "Sending…" : (
+              <>
+                {button} <ArrowUpRight />
+              </>
+            )}
+          </button>
+          <p className="mt-3 flex items-center justify-center gap-1.5 text-xs font-semibold text-white/70">
+            <Lock /> No spam. No obligation. We never sell your info.
+          </p>
+          <FormAgreement tone="dark" className="mt-2 text-center" />
+        </form>
+        {reviews?.phone}
       </div>
     );
   }
 
   const header = (
     <div>
-      <StepProgress step={stage === "size" ? 1 : 2} total={totalSteps} note="Takes about 30 seconds" />
+      <StepProgress step={stepOf(stage)} total={totalSteps} note="Takes about 30 seconds" />
       <h2 className="mt-4 text-[22px] font-bold leading-tight sm:mt-5 sm:text-[28px]">{title}</h2>
       {/* Phones skip this on step 1 so the size buttons fit on the first screen; it's back on step 2, next to the phone field. */}
       <p
@@ -239,7 +629,7 @@ export function OfferForm({
           stage === "size" ? "hidden sm:flex" : "flex"
         }`}
       >
-        <Phone width={18} height={18} className="shrink-0" /> We&apos;ll call or text you within 15 minutes.
+        <Phone width={18} height={18} className="shrink-0" /> We&apos;ll call you within 15 minutes.
       </p>
     </div>
   );
@@ -265,7 +655,7 @@ export function OfferForm({
           </div>
         </fieldset>
         <p className="mt-4 flex items-center justify-center gap-1.5 text-xs font-semibold text-white/70">
-          <Lock className="shrink-0" /> Free, no obligation. A real person calls or texts you within 15 minutes.
+          <Lock className="shrink-0" /> Free, no obligation. A real person calls you within 15 minutes.
         </p>
       </div>
     );
@@ -360,13 +750,23 @@ export function OfferForm({
  * Mobile only: once the form has scrolled up out of view, a bar at the bottom of the screen jumps back to it
  * (or calls). Hidden again near the closing call-to-action (#claim-end) and after the form is sent.
  */
-export function StickyClaimBar({ button }: { button: string }) {
+export function StickyClaimBar({
+  button,
+  target = "claim",
+  end: endId = `${target}-end`,
+}: {
+  button: string;
+  /** id of the element holding the form. */
+  target?: string;
+  /** id of the element that hides the bar again while it's on screen. */
+  end?: string;
+}) {
   const [show, setShow] = useState(false);
 
   useEffect(() => {
-    const form = document.getElementById("claim");
+    const form = document.getElementById(target);
     if (!form) return;
-    const end = document.getElementById("claim-end");
+    const end = document.getElementById(endId);
     let formAbove = false;
     let endVisible = false;
     const io = new IntersectionObserver((entries) => {
@@ -379,7 +779,7 @@ export function StickyClaimBar({ button }: { button: string }) {
     io.observe(form);
     if (end) io.observe(end);
     return () => io.disconnect();
-  }, []);
+  }, [target, endId]);
 
   return (
     <div
@@ -389,7 +789,7 @@ export function StickyClaimBar({ button }: { button: string }) {
       }`}
     >
       <div className="flex gap-2">
-        <a href="#claim" className="flex h-12 min-w-0 flex-1 items-center justify-center gap-2 bg-sky px-3 text-[13px] font-bold uppercase text-ink">
+        <a href={`#${target}`} className="flex h-12 min-w-0 flex-1 items-center justify-center gap-2 bg-sky px-3 text-[13px] font-bold uppercase text-ink">
           <span className="truncate">{button}</span> <ArrowUpRight className="shrink-0" />
         </a>
         <a href={PHONE_HREF} aria-label={`Call ${PHONE}`} className="flex h-12 w-12 shrink-0 items-center justify-center bg-white text-ink">
@@ -409,12 +809,15 @@ function QuotePhotoStep({
   leadId,
   kind,
   max,
+  step,
   labels,
   onDone,
 }: {
   leadId: string;
   kind: PhotoKind;
   max: number;
+  /** This step's number, which is also the last one. */
+  step: number;
   labels?: readonly string[];
   onDone: (sentPhotos: boolean) => void;
 }) {
@@ -488,7 +891,7 @@ function QuotePhotoStep({
 
   return (
     <div ref={top} className="scroll-mt-24">
-      <StepProgress step={3} total={3} note="You're in! Last step" />
+      <StepProgress step={step} total={step} note="You're in! Last step" />
       <p className="mt-4 text-2xl font-bold leading-tight">{copy.title}</p>
       <p className="mt-2 text-sm leading-6 text-white/80">{copy.body}</p>
       {copy.warning && (

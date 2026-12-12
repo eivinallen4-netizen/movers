@@ -13,6 +13,14 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // The old $1,499 photo offer became the walk-through offer. Ads and shared links still point at the old
+  // address, so it forwards (query string kept, so ad click ids survive). Temporary: browsers cache a permanent one forever.
+  async redirects() {
+    return [
+      { source: "/offers/1499-flat-rate", destination: "/offers/whole-home-move", permanent: false },
+      { source: "/offers/1499-flat-rate/confirmed", destination: "/offers/whole-home-move", permanent: false },
+    ];
+  },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },

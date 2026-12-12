@@ -5,7 +5,7 @@ import logoWhite from "../../public/logo white.png";
 import { ArrowUpRight, Building, Mail, Phone } from "./icons";
 import { MobileMenu } from "./interactive";
 import { Container } from "./ui";
-import { DOMAIN, FOOTER, LEGAL_LINKS, NAV, PHONE, PHONE_HREF } from "@/content/site";
+import { EMAIL, FOOTER, LEGAL_LINKS, NAV, PHONE, PHONE_HREF } from "@/content/site";
 
 /*
  * Page chrome shared by every public page: announcement bar, header with menus, footer.
@@ -107,9 +107,9 @@ function FooterCol({ title }: { title: string }) {
 
 function Footer() {
   return (
-    <footer className="bg-ink pb-12 pt-16 text-white print:hidden">
+    <footer id="site-footer" className="bg-ink pb-12 pt-12 text-white print:hidden sm:pt-16">
       <Container>
-        <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-x-6 gap-y-10 lg:grid-cols-4">
           <div className="space-y-8">
             <FooterCol title="Moving" />
             <FooterCol title="Service Areas" />
@@ -137,7 +137,7 @@ function Footer() {
           </div>
           <div className="text-[11px] leading-4">
             <p>
-              © {new Date().getFullYear()} Movers and Junk Removal.
+              © {new Date().getFullYear()} Movers and Junk Removal LLC.
               <br />
               All Rights Reserved.
             </p>
@@ -154,9 +154,9 @@ function Footer() {
             <a href={PHONE_HREF} className="flex gap-2 hover:text-sky">
               <Phone className="shrink-0" /> {PHONE}
             </a>
-            <Link href="/contact" className="flex gap-2 hover:text-sky">
-              <Mail className="shrink-0" /> {DOMAIN}
-            </Link>
+            <a href={`mailto:${EMAIL}`} className="flex gap-2 hover:text-sky">
+              <Mail className="shrink-0" /> {EMAIL}
+            </a>
           </div>
           <div className="space-y-2 text-[11px]">
             {LEGAL_LINKS.map((l) => (

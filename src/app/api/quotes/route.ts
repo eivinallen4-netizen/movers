@@ -4,6 +4,7 @@ import { verifyAddress } from "@/lib/server/address-token";
 import { dbEnabled, saveQuote } from "@/lib/server/db";
 import { pushQuote } from "@/lib/server/handoff";
 import { housecallEnabled, quoteNotes, sendQuote } from "@/lib/server/housecall";
+import { sendKlaviyoLead } from "@/lib/server/klaviyo";
 import { photoUrlPrefix } from "@/lib/server/photos";
 import { clientIp, rateLimit, tooMany } from "@/lib/server/rate-limit";
 
@@ -42,6 +43,24 @@ export async function POST(req: Request) {
     return Response.json({ error: "We couldn't send your quote. Please call us instead." }, { status: 503 });
   }
 
+  // The quote got through: text the office and start the customer's follow-up texts, once the response has gone out.
+  const accepted = (id: string | null) => {
+    after(() =>
+      sendKlaviyoLead({
+        id,
+        firstName: q.firstName,
+        lastName: q.lastName,
+        phone: q.phone,
+        email: q.email,
+        smsConsent: q.smsConsent,
+        source: "Website quote request",
+        summary: quoteNotes(q),
+        details: { move_size: q.moveSize, move_date: q.moveDate },
+      }),
+    );
+    return Response.json({ ok: true });
+  };
+
   // 1. Save to our own database first, so the lead is never lost.
   let quoteId: string | null = null;
   if (dbEnabled()) {
@@ -58,16 +77,16 @@ export async function POST(req: Request) {
       // Saved, so the customer doesn't wait on the photo uploads. Failures are retried by the cron job.
       const id = quoteId;
       after(() => pushQuote(id, q));
-      return Response.json({ ok: true });
+      return accepted(id);
     }
     try {
       await sendQuote(q);
-      return Response.json({ ok: true });
+      return accepted(null);
     } catch (err) {
       console.error("[quotes] HouseCall Pro failed and the quote isn't saved anywhere:\n" + quoteNotes(q), err);
     }
   }
 
-  if (quoteId) return Response.json({ ok: true });
+  if (quoteId) return accepted(quoteId);
   return Response.json({ error: "We couldn't send your quote. Please try again or call us." }, { status: 502 });
 }

@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { ClaimCta, FunnelShell, NextSteps, ObjectionStrip, OfferExtras, OfferHero, OwnerNote, SellingPoints } from "@/components/funnel";
+import { ClaimCta, FunnelPage, FunnelShell, NextSteps, ObjectionStrip, OfferExtras, OfferHero, OwnerNote, SellingPoints } from "@/components/funnel";
 import { OfferClock } from "@/components/OfferClock";
 import { TrackViewContent } from "@/components/MetaPixelEvents";
 import { StickyClaimBar } from "@/components/OfferForm";
@@ -30,6 +30,14 @@ export default async function Page({ params }: PageProps<"/offers/[slug]">) {
   // Offers with an owner note get the longer proof layout: objections first, then what's included,
   // Junior and the reviews, how it works. The others keep the original order.
   const owner = Boolean(o.ownerNote);
+  // Funnel offers (the main walk-through offer) are stripped to the questions, the before/afters and reviews.
+  if (o.funnel)
+    return (
+      <FunnelShell>
+        <TrackViewContent name={o.slug} category="offer" />
+        <FunnelPage offer={o} />
+      </FunnelShell>
+    );
   return (
     <FunnelShell>
       <TrackViewContent name={o.slug} category="offer" />
@@ -53,9 +61,10 @@ export default async function Page({ params }: PageProps<"/offers/[slug]">) {
       )}
       <FaqSection faqs={o.faqs ?? OFFER_FAQS} title="Questions we get a lot" />
       <div id="claim-end">
-        <CtaBand title={o.headline} sub={o.urgency ?? "We'll call or text you within 15 minutes."} href="#claim" button={o.button} more={false} />
+        <CtaBand title={o.headline} sub={o.urgency ?? "We'll call you within 15 minutes."} href="#claim" button={o.button} more={false} />
       </div>
       <StickyClaimBar button={o.button} />
     </FunnelShell>
   );
 }
+

@@ -27,7 +27,7 @@ import { JUNK_STEPS, MOVING_STEPS, servicesIn, serviceHref, type Service } from 
 import type { Area } from "@/content/areas";
 import type { Guide } from "@/content/guides";
 import { linkCard } from "@/content/links";
-import { reviewsFor, shortReviews, type Review } from "@/content/reviews";
+import { reviewsFor, reviewsForPage, shortReviews, type Review } from "@/content/reviews";
 import { businessSchema, serviceSchema, BUSINESS_ID } from "@/content/schema";
 import { pagePhoto, type PagePhoto } from "@/content/photos";
 import { editorialImage } from "@/content/editorial-images";
@@ -312,6 +312,10 @@ export function ServiceView({ s }: { s: Service }) {
 
 export function AreaView({ a }: { a: Area }) {
   const href = `/service-areas/${a.slug}`;
+  // Each area shows its own run of reviews, and the service cards carry no shared blurbs,
+  // so the seven area pages don't read as one page with the city swapped.
+  const n = Math.max(0, AREA_LINKS.findIndex((l) => l.href === href));
+  const heroReviews = shortReviews("moving", 50);
   return (
     <>
       <JsonLd
@@ -331,20 +335,20 @@ export function AreaView({ a }: { a: Area }) {
         tagline={a.tagline}
         points={["Local crew that knows the area", "Upfront pricing, no hidden fees", "Same-day moves & junk pickup available"]}
         lead={{ heading: `Get your free ${a.name} quote` }}
-        review={shortReviews("moving", 3)[2]}
+        review={heroReviews[(n + 2) % heroReviews.length]}
       />
       <ProseSection eyebrow={`${a.name}, Nevada`} title={<>Your local crew in <span className="text-sky-600">{a.name}</span></>} paras={a.intro} photo={pagePhoto(`area-${a.slug}`)} />
       <section className="py-12 lg:py-16">
         <Container>
           <SectionTitle>Moving services in {a.name}</SectionTitle>
           <div className="mt-8">
-            <LinkCards links={servicesIn("moving").map((s) => ({ href: serviceHref(s), label: s.name, body: s.short }))} />
+            <LinkCards links={servicesIn("moving").map((s) => ({ href: serviceHref(s), label: s.name }))} />
           </div>
           <div className="mt-14">
             <SectionTitle>Junk removal in {a.name}</SectionTitle>
           </div>
           <div className="mt-8">
-            <LinkCards links={servicesIn("junk-removal").map((s) => ({ href: serviceHref(s), label: s.name, body: s.short }))} />
+            <LinkCards links={servicesIn("junk-removal").map((s) => ({ href: serviceHref(s), label: s.name }))} />
           </div>
         </Container>
       </section>
@@ -383,7 +387,7 @@ export function AreaView({ a }: { a: Area }) {
         </Container>
       </section>
       <StepsSection steps={MOVING_STEPS} />
-      <ReviewRow reviews={reviewsFor("moving")} title={`What our customers say`} />
+      <ReviewRow reviews={reviewsForPage("moving", n)} title={`What our customers say`} />
       <FaqSection faqs={a.faqs} title={`Moving & junk removal in ${a.name}: FAQ`} />
       <AreaStrip label="We also serve" />
       <CtaBand title={`Moving in ${a.name}? Let's make it easy.`} />
@@ -446,7 +450,9 @@ export function GuideView({ g }: { g: Guide }) {
           {photo && <PhotoFigure photo={photo} aspect="aspect-[16/9]" className="mb-12 mr-4 print:hidden" sizes="(min-width: 1024px) 760px, 100vw" priority />}
           <div className="space-y-5 text-[17px] leading-8 text-ink print:text-[14px] print:leading-6">
             {g.intro.map((p) => (
-              <p key={p}>{p}</p>
+              <p key={p}>
+                <Linked text={p} />
+              </p>
             ))}
           </div>
           {g.blocks.map((b) => (

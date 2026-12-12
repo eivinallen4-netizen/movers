@@ -9,15 +9,17 @@ export const SITE_URL = "https://www.moversandjunkremoval.net";
 export const BUSINESS = "Movers and Junk Removal";
 /** Registered name, used on the legal pages. */
 export const LEGAL_NAME = "Movers and Junk Removal LLC";
+export const DOMAIN = "moversandjunkremoval.net";
+/** The public inbox, shown in the footer and on the contact page. */
+export const EMAIL = `info@${DOMAIN}`;
 /**
  * Inbox for privacy and opt-out requests. Nevada law (NRS 603A.340) needs an email, toll-free
- * number or web page for these, and the (702) line isn't toll-free. Fill this in before ads run.
+ * number or web page for these, and the (702) line isn't toll-free.
  */
-export const PRIVACY_EMAIL = "";
+export const PRIVACY_EMAIL = EMAIL;
 export const PHONE = "(702) 527-8565";
 export const PHONE_HREF = "tel:+17025278565";
 export const PHONE_E164 = "+17025278565";
-export const DOMAIN = "moversandjunkremoval.net";
 export const INSTAGRAM = "https://www.instagram.com/moverandjunkremoval/";
 
 /** Business hours for Google ("movers open today"). Left out of the schema while empty. */

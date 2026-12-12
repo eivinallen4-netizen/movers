@@ -8,9 +8,9 @@ import { Calculator } from "./Calculator";
 import Image from "next/image";
 import { editorialImage } from "@/content/editorial-images";
 
-const TITLE = "Las Vegas Moving Cost Calculator [2026] | Free Estimate";
+const TITLE = "Free Moving Estimate Las Vegas | 2026 Moving Cost Calculator";
 const DESCRIPTION =
-  "Free Las Vegas moving cost calculator. Pick your home size, distance, stairs and extras to see what your local move should cost in 2026. No email needed.";
+  "Get a free Las Vegas moving estimate in under a minute. Pick your home size, distance, stairs and extras to see what your local move should cost in 2026. No email needed.";
 
 export const metadata = pageMeta({ title: TITLE, description: DESCRIPTION, path: "/free-tools/moving-cost-calculator" });
 

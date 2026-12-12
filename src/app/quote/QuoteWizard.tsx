@@ -76,6 +76,7 @@ export function QuoteWizard({
     phone: "",
     email: "",
     hearAboutUs: "",
+    // The optional SMS checkbox: unchecked until the customer ticks it.
     smsConsent: false,
     additionalNotes: "",
     company: "",

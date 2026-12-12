@@ -4,6 +4,7 @@ import Script from "next/script";
 import { Suspense } from "react";
 import { Analytics } from "@vercel/analytics/next";
 import { MetaPixelEvents } from "@/components/MetaPixelEvents";
+import { OfferPopup } from "@/components/OfferPopup";
 import { BUSINESS, SITE_URL } from "@/content/site";
 import "./globals.css";
 
@@ -37,6 +38,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <Suspense fallback={null}>
           <MetaPixelEvents />
         </Suspense>
+        <OfferPopup />
         <Script
           src="https://analytics.ahrefs.com/analytics.js"
           data-key="Kl3dGi6e8AlgspesLbbErw"

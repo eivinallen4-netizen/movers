@@ -6,6 +6,15 @@
  * The site always says "exact price given upfront before we start".
  */
 
+/**
+ * ⚠️ PLACEHOLDER: the price range quoted on the walk-through offer (home hero, /offers/whole-home-move,
+ * the popup and the form's price question). Based on one 3-bedroom job that closed at $2,500.
+ * Change it here and every one of those updates.
+ */
+export const WALKTHROUGH_PRICE = { low: 2200, high: 3000 };
+export const WALKTHROUGH_RANGE = `$${WALKTHROUGH_PRICE.low.toLocaleString("en-US")}–$${WALKTHROUGH_PRICE.high.toLocaleString("en-US")}`;
+export const WALKTHROUGH_PRICE_LINE = `Most 3-bedroom moves run ${WALKTHROUGH_RANGE}.`;
+
 /** Price per mover, per hour (low / high). */
 export const HOURLY_PER_MOVER = { low: 55, high: 70 };
 

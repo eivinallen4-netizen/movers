@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
+import { rememberAdSource } from "@/lib/ad-source";
 import { track } from "@/lib/pixel";
 
 /**
@@ -22,11 +23,13 @@ export function MetaPixelEvents() {
   }, [pathname]);
 
   useEffect(() => {
+    rememberAdSource();
     const onClick = (e: MouseEvent) => {
       const a = (e.target as Element | null)?.closest?.("a[href]");
       const href = a?.getAttribute("href")?.toLowerCase() ?? "";
       const method = href.startsWith("tel:") ? "phone" : href.startsWith("sms:") ? "sms" : href.startsWith("mailto:") ? "email" : "";
-      if (method) track("Contact", { content_name: method, content_category: window.location.pathname });
+      // Events Manager flags a Contact with no value and currency. A tap isn't worth a known amount, so it's 0.
+      if (method) track("Contact", { content_name: method, content_category: window.location.pathname, value: 0, currency: "USD" });
     };
     document.addEventListener("click", onClick, { capture: true });
     return () => document.removeEventListener("click", onClick, { capture: true });

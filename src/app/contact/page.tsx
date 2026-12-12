@@ -4,7 +4,7 @@ import { PageHero } from "@/components/templates";
 import { Container, JsonLd } from "@/components/ui";
 import { Building, Phone } from "@/components/icons";
 import { businessSchema } from "@/content/schema";
-import { PHONE, PHONE_HREF } from "@/content/site";
+import { EMAIL, PHONE, PHONE_HREF } from "@/content/site";
 import { pageMeta } from "@/lib/seo";
 
 export const metadata = pageMeta({
@@ -33,6 +33,12 @@ export default function ContactPage() {
               {PHONE}
             </a>
             <p className="mt-2 text-sm text-ink-600">Fastest way to book a same-day move or junk pickup.</p>
+            <p className="mt-3 text-sm text-ink">
+              Or email{" "}
+              <a href={`mailto:${EMAIL}`} className="break-all font-bold text-sky-700 underline">
+                {EMAIL}
+              </a>
+            </p>
           </div>
           <div className="border border-ink p-6 offset-ink-sm">
             <Building className="text-sky-700" width={28} height={28} />

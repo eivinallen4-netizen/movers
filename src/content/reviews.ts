@@ -47,6 +47,15 @@ export const REVIEWS: Review[] = [
 
 export const reviewsFor = (tag: Review["tags"][number], n = 3) => REVIEWS.filter((r) => r.tags.includes(tag)).slice(0, n);
 
+/**
+ * A different run of real reviews for each page in a set (the service-area pages), so the
+ * pages don't all repeat the same three. `page` is the page's position in its set.
+ */
+export const reviewsForPage = (tag: Review["tags"][number], page: number, n = 3) => {
+  const pool = REVIEWS.filter((r) => r.tags.includes(tag));
+  return Array.from({ length: Math.min(n, pool.length) }, (_, i) => pool[(page * n + i) % pool.length]);
+};
+
 // Short enough for the compact cards (heroes, sidebars, review strips).
 export const shortReviews = (tag?: Review["tags"][number], n = 3, max = 200) =>
   REVIEWS.filter((r) => r.text.length <= max && (!tag || r.tags.includes(tag))).slice(0, n);

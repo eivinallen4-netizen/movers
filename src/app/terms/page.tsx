@@ -8,7 +8,7 @@ export const metadata = pageMeta({
   path: "/terms",
 });
 
-const UPDATED = "November 15, 2026";
+const UPDATED = "December 10, 2026";
 
 /*
  * The "Text messages" section is the SMS program terms carriers check when approving our texting
@@ -47,22 +47,24 @@ export default function TermsPage() {
       <h2 id="sms">Text messages (SMS terms)</h2>
       <ul>
         <li>
-          <strong>Program:</strong> {BUSINESS} customer texts. If you opt in, we text you about your quote and job: pricing,
-          scheduling, reminders and arrival updates. We don&apos;t send marketing texts through this program.
+          <strong>Program:</strong> {BUSINESS} texts, sent by {LEGAL_NAME}. If you opt in, we send recurring automated marketing
+          and informational text messages: follow-ups on your quote request, pricing, scheduling, reminders, arrival updates, and
+          occasional special offers on our moving and junk removal services.
         </li>
         <li>
-          <strong>How to opt in:</strong> check the optional SMS box on one of our forms. Agreeing to texts is never required to get a
-          quote or hire us.
+          <strong>How to opt in:</strong> check the optional SMS box on one of our forms and send the form. The box is unchecked
+          until you check it. Consent to texts is not a condition of purchase: you can get a quote and hire us without it.
         </li>
         <li>
-          <strong>Message frequency</strong> varies, based on your quote and job.
+          <strong>Message frequency</strong> varies.
         </li>
         <li>
           <strong>Message and data rates may apply.</strong> Check your mobile plan for details.
         </li>
         <li>
           <strong>To stop:</strong> reply <strong>STOP</strong> to any text. We&apos;ll send one message confirming you&apos;re
-          unsubscribed, and then no more texts unless you opt in again.
+          unsubscribed, and then no more texts from that number unless you opt in again. Appointment and arrival texts for a booked
+          job come from our scheduling system&apos;s number, so reply STOP there too, or call us and we&apos;ll stop all texts.
         </li>
         <li>
           <strong>For help:</strong> reply <strong>HELP</strong> to any text, or call us at <a href={PHONE_HREF}>{PHONE}</a>.
@@ -75,8 +77,8 @@ export default function TermsPage() {
           in. If you change or give up your number, reply STOP first or let us know.
         </li>
         <li>
-          See our <a href="/privacy#sms">Privacy Policy</a> for how we handle your information. We don&apos;t share your mobile number
-          or opt-in with anyone for marketing.
+          See our <a href="/privacy#sms">Privacy Policy</a> for how we handle your information. No mobile information will be
+          shared with third parties or affiliates for marketing or promotional purposes.
         </li>
       </ul>
 

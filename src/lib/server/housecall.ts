@@ -13,7 +13,8 @@ import {
   type QuotePayload,
 } from "@/lib/quote";
 import { LEAD_SERVICES, type LeadPayload } from "@/lib/lead";
-import { OFFER_LABELS, PHOTO_STEPS, splitName, type OfferLeadPayload, type OfferPhoto, type PhotoKind } from "@/lib/offer";
+import { WALKTHROUGH_RANGE } from "@/content/pricing";
+import { OFFER_LABELS, PHOTO_STEPS, SCREENED_OFFERS, splitName, type OfferLeadPayload, type OfferPhoto, type PhotoKind } from "@/lib/offer";
 
 /*
  * HouseCall Pro public API (requires the MAX plan).
@@ -91,13 +92,24 @@ export function leadNotes(l: LeadPayload) {
 
 /** Summary for an ad-funnel (/offers/*) request. */
 export function offerLeadNotes(l: OfferLeadPayload) {
-  const ad = Object.entries(l.ad ?? {}).map(([k, v]) => `${k}=${v}`).join(", ");
+  // The click ids are long and mean nothing to the office; the "Came from" line says what they tell us.
+  const ad = Object.entries(l.ad ?? {})
+    .filter(([k]) => k !== "fbc" && k !== "fbclid" && k !== "gclid")
+    .map(([k, v]) => `${k}=${v}`)
+    .join(", ");
+  const source = offerLeadSource(l);
+  // Screened offers: the form only lets a big enough home through, and only after they OK the price range.
+  const screened = Boolean(SCREENED_OFFERS[l.offer]);
   return [
     `AD FUNNEL LEAD: ${OFFER_LABELS[l.offer]}`,
-    "Promised a call or text within 15 minutes.",
+    source === LEAD_SOURCES.offer ? null : `Came from: ${source}`,
+    screened ? "Promised a call within 15 minutes to book a free walk-through." : "Promised a call within 15 minutes.",
+    screened
+      ? `QUALIFIED on the website: ${l.moveSize} home, said the usual range (${WALKTHROUGH_RANGE} for a 3-bedroom) works. Price in writing after the walk-through.`
+      : null,
     `Phone: ${formatPhone(normalizePhone(l.phone)!)}${l.email?.trim() ? ` · Email: ${l.email.trim()}` : ""}`,
     `Move size: ${l.moveSize || "not given"}`,
-    l.moveDate ? `Move date: ${prettyDate(l.moveDate)}` : "Move date: not given",
+    l.moveDate ? `Move date: ${prettyDate(l.moveDate)}` : screened ? "Move date: no date yet" : "Move date: not given",
     `SMS consent: ${l.smsConsent ? "yes" : "no"}`,
     l.page ? `Sent from: ${l.page}` : null,
     ad ? `Ad: ${ad}` : null,
@@ -112,12 +124,29 @@ export function offerLeadNotes(l: OfferLeadPayload) {
     .join("\n");
 }
 
-/** Ad-funnel leads are credited to the ad network when the click IDs / UTM tags say so. */
+/** A pixel click cookie ("fb.1.<click time in ms>.<click id>") from an ad click in the last 7 days. */
+function recentMetaClick(fbc: string | undefined) {
+  const clickedAt = Number(fbc?.split(".")[2]);
+  return Number.isFinite(clickedAt) && Date.now() - clickedAt < 7 * 86_400_000;
+}
+
+/**
+ * Ad-funnel leads are credited to the ad network when the click IDs / UTM tags say so. Facebook and
+ * Instagram don't always add `fbclid`, so a lead also counts as theirs when the form was sent from inside
+ * either app, the visitor arrived from either site, or the pixel recorded an ad click in the last week.
+ */
 export function offerLeadSource(l: OfferLeadPayload) {
   const ad = l.ad ?? {};
   const src = (ad.utm_source ?? "").toLowerCase();
   if (ad.gclid || /google|adwords|youtube/.test(src)) return LEAD_SOURCES.googleAds;
-  if (ad.fbclid || /facebook|^fb$|instagram|^ig$|meta/.test(src)) return LEAD_SOURCES.metaAds;
+  if (
+    ad.fbclid ||
+    /facebook|^fb$|instagram|^ig$|meta/.test(src) ||
+    ad.inapp ||
+    /(^|\.)(facebook|instagram|fb)\.(com|me)$/i.test(ad.ref ?? "") ||
+    recentMetaClick(ad.fbc)
+  )
+    return LEAD_SOURCES.metaAds;
   return LEAD_SOURCES.offer;
 }
 
@@ -406,6 +435,7 @@ export async function sendLead(l: LeadPayload): Promise<HousecallResult> {
  * `option`, with a `service` line item at `priceCents` plus a no-price line item for the move size.
  */
 const PRICED_OFFERS: Partial<Record<OfferLeadPayload["offer"], { option: string; service: string; priceCents: number }>> = {
+  // Retired offer (see RETIRED_OFFERS): kept so leads saved before the change still go in at the price they were promised.
   "1499-flat-rate": { option: "1499", service: "1499 offer", priceCents: 149_900 },
 };
 

@@ -3,6 +3,7 @@ import { validateLead, type LeadPayload } from "@/lib/lead";
 import { dbEnabled, saveLead } from "@/lib/server/db";
 import { pushLead } from "@/lib/server/handoff";
 import { housecallEnabled, leadNotes, sendLead } from "@/lib/server/housecall";
+import { sendKlaviyoLead } from "@/lib/server/klaviyo";
 import { clientIp, rateLimit, tooMany } from "@/lib/server/rate-limit";
 
 export async function POST(req: Request) {
@@ -33,6 +34,24 @@ export async function POST(req: Request) {
     return Response.json({ error: "We couldn't send your request. Please call us instead." }, { status: 503 });
   }
 
+  // The lead got through: text the office once the response has gone out. This form has no SMS notice,
+  // so the customer isn't texted.
+  const accepted = (id: string | null) => {
+    after(() =>
+      sendKlaviyoLead({
+        id,
+        firstName: l.firstName,
+        lastName: l.lastName,
+        phone: l.phone,
+        email: l.email,
+        smsConsent: false,
+        source: "Website lead (short form)",
+        summary: leadNotes(l),
+      }),
+    );
+    return Response.json({ ok: true });
+  };
+
   // Same order as /api/quotes: save first so the lead is never lost, then hand off.
   let leadId: string | null = null;
   if (dbEnabled()) {
@@ -47,16 +66,16 @@ export async function POST(req: Request) {
     if (leadId) {
       const id = leadId;
       after(() => pushLead(id, l));
-      return Response.json({ ok: true });
+      return accepted(id);
     }
     try {
       await sendLead(l);
-      return Response.json({ ok: true });
+      return accepted(null);
     } catch (err) {
       console.error(`[leads] HouseCall Pro failed and the lead isn't saved anywhere:\n${l.firstName} ${l.lastName}\n${leadNotes(l)}`, err);
     }
   }
 
-  if (leadId) return Response.json({ ok: true });
+  if (leadId) return accepted(leadId);
   return Response.json({ error: "We couldn't send your request. Please try again or call us." }, { status: 502 });
 }

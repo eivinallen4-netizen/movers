@@ -9,7 +9,7 @@ export const metadata = pageMeta({
   path: "/privacy",
 });
 
-const UPDATED = "November 15, 2026";
+const UPDATED = "December 10, 2026";
 
 /*
  * Written to cover: Nevada NRS 603A.340 (online privacy notice + sale opt-out), California CalOPPA
@@ -54,8 +54,9 @@ export default function PrivacyPage() {
 
       <h2 id="sms">Text messages</h2>
       <p>
-        We only send text messages if you check the optional SMS box on one of our forms. You don&apos;t have to agree to texts to get a
-        quote or hire us. Texts are about your quote and job: pricing, scheduling, reminders and arrival updates. Message frequency
+        We only send text messages if you check the optional SMS box on one of our forms. You don&apos;t have to agree to texts to
+        get a quote or hire us. If you opt in, {LEGAL_NAME} sends recurring automated marketing and informational texts: follow-ups
+        on your quote request, pricing, scheduling, reminders, arrival updates and occasional special offers. Message frequency
         varies. Message and data rates may apply. Reply <strong>STOP</strong> to any text to opt out, or <strong>HELP</strong> for
         help. See the <a href="/terms#sms">SMS Terms</a> for details.
       </p>
@@ -64,9 +65,7 @@ export default function PrivacyPage() {
           No mobile information will be shared with third parties or affiliates for marketing or promotional purposes. Text messaging
           opt-in data and consent are excluded from all sharing described in this policy and will not be shared with any third
           parties.
-        </strong>{" "}
-        The only exception is the service providers that help us send and manage texts for you, such as our scheduling software, who
-        may use it only to provide that service.
+        </strong>
       </p>
 
       <h2>Cookies, analytics and ads</h2>
@@ -115,7 +114,7 @@ export default function PrivacyPage() {
       <ul>
         <li>
           With service providers who help us run the business, and only so they can do that work for us: our scheduling and customer
-          management software (Housecall Pro), website hosting (Vercel), our database (Turso), photo storage (Cloudinary) and address
+          management software (Housecall Pro), which also sends our appointment and arrival texts, our text messaging platform (Klaviyo), which sends our other texts for us, website hosting (Vercel), our database (Turso), photo storage (Cloudinary) and address
           lookup (Geoapify or Photon). The address you type is sent to the lookup service to suggest matches.
         </li>
         <li>With the analytics and advertising tools listed above, through the scripts on our site.</li>

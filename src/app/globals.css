@@ -54,6 +54,27 @@ body {
   box-shadow: 8px 8px 0 0 var(--color-ink);
 }
 
+/* Phones: a shallower block, so it stays inside the page gutter instead of touching the screen edge */
+@media (max-width: 639px) {
+  .offset-sky {
+    box-shadow: 10px 10px 0 0 var(--color-sky);
+  }
+  .offset-ink {
+    box-shadow: 10px 10px 0 0 var(--color-ink);
+  }
+}
+
+/* Cards that pick up the offset block on hover (mouse only, so it never sticks after a tap) */
+.hover-offset {
+  transition: box-shadow 150ms ease-out, border-color 150ms ease-out;
+}
+@media (hover: hover) {
+  .hover-offset:hover {
+    border-color: var(--color-ink);
+    box-shadow: 8px 8px 0 0 var(--color-sky);
+  }
+}
+
 @keyframes fade-in {
   from {
     opacity: 0;

@@ -5,6 +5,7 @@ import { BrandButton, Container, CtaBand, LinkCards, ReviewStrip, SectionTitle }
 import { shortReviews } from "@/content/reviews";
 import { GUIDES } from "@/content/guides";
 import { pageMeta } from "@/lib/seo";
+import { TOOL_LINKS } from "@/content/site";
 import { editorialImage } from "@/content/editorial-images";
 
 export const metadata = pageMeta({
@@ -47,7 +48,8 @@ export default function ToolsHub() {
         <Container>
           <SectionTitle>Checklists &amp; guides</SectionTitle>
           <div className="mt-8">
-            <LinkCards links={GUIDES.map((g) => ({ href: `/guides/${g.slug}`, label: g.title, body: g.excerpt, image: editorialImage(g.slug) }))} />
+            {/* Only the tools from the Free Tools menu; the full article list lives on /guides. */}
+            <LinkCards links={GUIDES.filter((g) => TOOL_LINKS.some((t) => t.href === `/guides/${g.slug}`)).map((g) => ({ href: `/guides/${g.slug}`, label: g.title, body: g.excerpt, image: editorialImage(g.slug) }))} />
           </div>
         </Container>
       </section>

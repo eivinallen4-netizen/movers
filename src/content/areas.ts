@@ -23,10 +23,11 @@ export const AREAS: Area[] = [
   {
     slug: "las-vegas",
     name: "Las Vegas",
-    metaTitle: "Las Vegas, NV Moving & Junk Removal | Areas We Serve",
+    // The homepage owns "Las Vegas movers"; this page owns the neighborhoods and ZIP codes inside the city.
+    metaTitle: "Las Vegas Neighborhoods We Serve | Moving & Junk Removal",
     metaDescription:
-      "Local Las Vegas movers and junk removal. Apartments, houses and high-rises across the city. Upfront pricing, no hidden fees, same-day available. (702) 527-8565.",
-    h1: "Movers & Junk Removal in Las Vegas, NV",
+      "Moving and junk removal in every Las Vegas neighborhood, from Downtown to Centennial Hills and Mountain's Edge. 20 ZIP codes, upfront pricing. (702) 527-8565.",
+    h1: "Moving & Junk Removal Across Las Vegas Neighborhoods",
     tagline: "We live here too. From downtown lofts to west-side houses, one local crew for your move or your junk.",
     intro: [
       "Las Vegas is our home base. We move families, renters and business owners all over the city every week, and we haul away furniture, appliances and garage junk the same day in a lot of cases.",

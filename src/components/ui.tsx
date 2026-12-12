@@ -40,7 +40,7 @@ export function LearnMore({ href, label = "Learn More" }: { href: string; label?
 
 export function BrandButton({ children, href = "#get-quote" }: { children: ReactNode; href?: string }) {
   const cls =
-    "inline-flex h-[52px] items-center gap-2 bg-sky px-9 text-sm font-bold uppercase text-ink transition hover:bg-sky-600";
+    "inline-flex h-[52px] w-full items-center justify-center gap-2 bg-sky px-9 text-sm font-bold uppercase text-ink transition hover:bg-sky-600 sm:w-auto";
   // Hash, tel: and absolute links don't need client-side routing.
   if (!href.startsWith("/")) {
     return (
@@ -60,7 +60,7 @@ export function CallButton({ tone = "dark" }: { tone?: "dark" | "light" }) {
   return (
     <a
       href={PHONE_HREF}
-      className={`inline-flex h-[52px] items-center gap-2 px-6 text-sm font-bold transition ${
+      className={`inline-flex h-[52px] w-full items-center justify-center gap-2 px-6 text-sm font-bold transition sm:w-auto ${
         tone === "dark" ? "bg-white text-ink hover:bg-sky-100" : "border-2 border-ink bg-white text-ink hover:bg-sky-100"
       }`}
     >
@@ -274,7 +274,16 @@ export function FaqSection({
   );
 }
 
-export function ReviewCard({ r, i }: { r: Review; i: number }) {
+export function ReviewCard({
+  r,
+  i,
+  clamp = false,
+}: {
+  r: Review;
+  i: number;
+  /** Phones only: cut long reviews to 9 lines, for swipe rows where one long card would stretch them all. */
+  clamp?: boolean;
+}) {
   // Alternates sky / ink offset in a checkerboard
   const sky = (Math.floor(i / 2) + i) % 2 === 0;
   const source = REVIEW_SOURCES[r.src];
@@ -292,7 +301,9 @@ export function ReviewCard({ r, i }: { r: Review; i: number }) {
         </div>
         <SourceLogo src={r.src} height={28} />
       </div>
-      <p className="mt-6 flex-1 text-[13px] leading-[1.45] text-ink">{r.text}</p>
+      <div className="mt-5 flex-1 md:mt-6">
+        <p className={`text-sm leading-[1.5] text-ink md:text-[13px] md:leading-[1.45] ${clamp ? "max-md:line-clamp-9" : ""}`}>{r.text}</p>
+      </div>
       <p className="mt-6 text-xs font-bold text-ink">
         {r.who}, via {source.label}
       </p>
@@ -369,7 +380,18 @@ export function RatingLine({
 }
 
 /** Compact review quote; pick short ones with shortReviews(). */
-export function MiniReview({ r, tone = "light", className = "" }: { r: Review; tone?: "dark" | "light"; className?: string }) {
+export function MiniReview({
+  r,
+  tone = "light",
+  className = "",
+  link = false,
+}: {
+  r: Review;
+  tone?: "dark" | "light";
+  className?: string;
+  /** Links the source name to its review page (new tab). */
+  link?: boolean;
+}) {
   const dark = tone === "dark";
   return (
     <figure
@@ -380,7 +402,14 @@ export function MiniReview({ r, tone = "light", className = "" }: { r: Review; t
       <Stars size={16} />
       <blockquote className="mt-2 flex-1 text-sm leading-snug">&ldquo;{r.text}&rdquo;</blockquote>
       <figcaption className={`mt-3 text-xs font-bold ${dark ? "text-sky" : "text-sky-700"}`}>
-        {r.who}, via {REVIEW_SOURCES[r.src].label}
+        {r.who}, via{" "}
+        {link ? (
+          <a href={REVIEW_SOURCES[r.src].url} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">
+            {REVIEW_SOURCES[r.src].label}
+          </a>
+        ) : (
+          REVIEW_SOURCES[r.src].label
+        )}
       </figcaption>
     </figure>
   );
@@ -410,9 +439,10 @@ export function ReviewStrip({
             </Link>
           )}
         </div>
-        <div className="mt-8 grid gap-6 md:grid-cols-3">
+        {/* Phones swipe through the reviews; from md up they sit side by side. */}
+        <div className="no-scrollbar -mx-4 mt-6 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 sm:-mx-6 sm:px-6 md:mx-0 md:mt-8 md:grid md:grid-cols-3 md:gap-6 md:overflow-visible md:px-0">
           {reviews.map((r) => (
-            <MiniReview key={r.text} r={r} />
+            <MiniReview key={r.text} r={r} className="w-[84%] shrink-0 snap-center md:w-auto" />
           ))}
         </div>
       </Container>

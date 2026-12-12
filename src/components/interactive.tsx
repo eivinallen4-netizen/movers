@@ -109,12 +109,12 @@ function Silhouette() {
 export function Accordion({ items }: { items: { title: string; points: string[] }[] }) {
   const [open, setOpen] = useState(0);
   return (
-    <div className="mt-4">
+    <div className="mt-4 divide-y divide-ink-200 border-y border-ink-200">
       {items.map((item, i) => (
-        <div key={item.title} className="py-3">
+        <div key={item.title} className="py-4">
           <button
             onClick={() => setOpen(open === i ? -1 : i)}
-            className="flex w-full items-start justify-between gap-4 text-left text-lg font-semibold text-ink"
+            className="flex w-full items-start justify-between gap-4 text-left text-[17px] font-semibold leading-snug text-ink sm:text-lg"
             aria-expanded={open === i}
           >
             {item.title}
@@ -141,8 +141,20 @@ export function ReviewPager({ pages }: { pages: ReactNode[][] }) {
   const [page, setPage] = useState(0);
   return (
     <div>
-      <div className="grid gap-8 md:grid-cols-2 md:gap-x-9 md:gap-y-10">{pages[page]}</div>
-      <div className="mt-12 flex justify-center gap-3">
+      {/* Phones: every review in one swipeable row. md and up: four at a time, paged by the dots. */}
+      <div className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-4 sm:-mx-6 sm:px-6 md:mx-0 md:grid md:grid-cols-2 md:gap-x-9 md:gap-y-10 md:overflow-visible md:px-0 md:pb-0">
+        {pages.map((cards, p) =>
+          cards.map((card, i) => (
+            <div key={`${p}-${i}`} className={`grid w-[86%] shrink-0 snap-center md:w-auto ${p === page ? "" : "md:hidden"}`}>
+              {card}
+            </div>
+          )),
+        )}
+      </div>
+      <p className="mt-1 text-center text-xs font-semibold text-ink-600 md:hidden" aria-hidden>
+        Swipe for more reviews
+      </p>
+      <div className="mt-12 hidden justify-center gap-3 md:flex">
         {pages.length > 1 && pages.map((_, i) => (
           <button
             key={i}

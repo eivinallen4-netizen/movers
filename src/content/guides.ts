@@ -45,7 +45,7 @@ export const GUIDES: Guide[] = [
     updated: "2026-09-01",
     printable: true,
     intro: [
-      "Moving shouldn't be a headache, and most of the headache comes from things that get remembered too late: the utilities, the elevator reservation, the box with the bed bolts in it. This is the same checklist we give our own customers.",
+      "Moving shouldn't be a headache, and most of the headache comes from things that get remembered too late: the utilities, the elevator reservation, the box with the bed bolts in it. This is the same checklist we give our own [Las Vegas moving](/moving) customers.",
       "Print it, stick it on the fridge and check things off as you go. Hit the print button and it comes out clean on paper.",
     ],
     blocks: [
@@ -231,14 +231,14 @@ export const GUIDES: Guide[] = [
   {
     slug: "junk-removal-cost-las-vegas",
     title: "How Much Does Junk Removal Cost in Las Vegas?",
-    metaTitle: "Junk Removal Cost in Las Vegas (2026 Prices)",
+    metaTitle: "Junk Removal Cost & Prices in Las Vegas (2026 Price List)",
     metaDescription:
       "What junk removal costs in Las Vegas in 2026: single items, quarter, half and full truckloads, plus what drives the price and how to save.",
     excerpt: "Typical prices for furniture, appliances and full garage cleanouts, and what drives the cost.",
     updated: "2026-09-01",
     intro: [
       "Most junk removal companies in Las Vegas price by how much space your stuff takes up in the truck, plus extra for very heavy items. The problem is that a lot of them won't tell you a number until the truck is already in your driveway.",
-      "Here are typical Las Vegas price ranges so you know what's fair before you call anyone. We always confirm your exact price on-site before we load a single thing.",
+      "Here are typical Las Vegas [junk removal](/junk-removal) price ranges so you know what's fair before you call anyone. We always confirm your exact price on-site before we load a single thing.",
     ],
     blocks: [
       {
@@ -614,7 +614,7 @@ export const GUIDES: Guide[] = [
     intro: [
       `A local moving company in Las Vegas usually costs ${moveRange(HOME_SIZES[0])} for a studio and ${moveRange(HOME_SIZES[4])} for a 4+ bedroom home. Most charge $${HOURLY_PER_MOVER.low}–$${HOURLY_PER_MOVER.high} per mover, per hour, plus a $${TRUCK_FEE.low}–$${TRUCK_FEE.high} truck fee.`,
       "Most local movers in Las Vegas charge by the hour, per mover, plus a truck or travel fee. That means the real question isn't the hourly rate. It's how many hours your move will take and whether the crew actually works the whole time.",
-      "Below are typical price ranges for local moves across the valley, from Henderson to Summerlin to North Las Vegas. They're planning numbers, not a quote. We always give you an exact, upfront price before moving day.",
+      "Below are typical price ranges for local moves across the valley, from Henderson to Summerlin to North Las Vegas. They're planning numbers, not a quote. When you book our [Las Vegas moving services](/moving), we give you an exact, upfront price before moving day.",
     ],
     blocks: [
       {
@@ -683,7 +683,7 @@ export const GUIDES: Guide[] = [
     metaDescription:
       "How bulk trash pickup works in Las Vegas, Henderson and North Las Vegas: size limits, what goes to the curb, what's not allowed, and when a junk hauler makes more sense.",
     excerpt: "How bulk item pickup works around the valley, what they won't take, and when it's easier to call a junk hauler.",
-    updated: "2026-09-29",
+    updated: "2026-12-10",
     intro: [
       "Most homes in the Las Vegas valley can put bulky items out for pickup with their regular trash service, and for a lot of things it's the cheapest way to get rid of them. But the rules trip people up, and items that don't follow them just sit at the curb.",
       "Here's how bulk pickup generally works in Las Vegas, Henderson, North Las Vegas and unincorporated Clark County, and when a junk removal crew is the better call. Rules and schedules can change and differ by address, so always check your hauler's schedule for your street before setting anything out.",
@@ -738,8 +738,12 @@ export const GUIDES: Guide[] = [
       },
     ],
     faqs: [
-      { q: "How do I find my bulk trash day in Las Vegas?", a: "Look up your address on the Republic Services website, or call the number on your bill. Schedules are set by route, so neighbors a few streets away can have a different day." },
+      { q: "What is bulk trash pickup?", a: "It's a scheduled curbside collection for things too big for your trash cart, like furniture, mattresses and bundled branches. It comes with your regular trash service, on a set bulk day for your route." },
+      { q: "How do I find my bulk trash day in Las Vegas, Henderson or North Las Vegas?", a: "Look up your address on the Republic Services website, or call the number on your bill. Schedules are set by route, so neighbors a few streets away can have a different day." },
       { q: "Will bulk pickup take a couch?", a: "Usually, yes, if it's at the curb on your bulk day and fits the size limit. If it's a big sectional or you can't get it outside, a junk hauler can take it from inside your home." },
+      { q: "Does bulk pickup take mattresses?", a: "Usually, yes, at the curb on your bulk day. Soiled mattresses usually need to be wrapped in plastic first. If you'd rather not haul it down the stairs, our mattress removal crew takes it from the bedroom." },
+      { q: "Can I put a TV out for bulk trash?", a: "Rules for TVs and other electronics differ by hauler and address, so check your schedule page on the Republic Services website before setting one out. If it isn't allowed, or it's a big TV you can't carry, a junk hauler can take it." },
+      { q: "How much bulk trash can I put out?", a: "Limits depend on your city and route. Check your address on the Republic Services website. If you have more than a few pieces, like a full garage or a move-out, a junk removal truck is usually faster than spreading it over several bulk days." },
       { q: "Will bulk pickup take a refrigerator?", a: "Generally no. Appliances with Freon need special handling. Our appliance removal service takes fridges, freezers and AC units." },
       { q: "Can I put stuff out early?", a: "It's best not to. Items set out before your scheduled day can draw a code enforcement or HOA notice." },
     ],

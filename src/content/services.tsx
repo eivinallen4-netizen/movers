@@ -177,10 +177,10 @@ export const SERVICES: Service[] = [
     short: "Other movers canceled? Lease ending sooner than planned? Booked last minute, we've got you.",
     icon: <IconHourglass />,
     leadService: "same-day-move",
-    metaTitle: "Last Minute Movers Las Vegas | Short Notice? We've Got You",
+    metaTitle: "Last-Minute & Short-Notice Movers Las Vegas | Call Today",
     metaDescription:
-      "Last-minute movers in Las Vegas for canceled movers, early lease ends and rushed closings. Upfront pricing, on-time crew, no hidden fees. Get a quote in minutes.",
-    h1: "Last-Minute Movers in Las Vegas",
+      "Last-minute and short-notice movers in Las Vegas for canceled movers, early lease ends and rushed closings. Upfront pricing, on-time crew, no hidden fees. Get a quote in minutes.",
+    h1: "Last-Minute & Short-Notice Movers in Las Vegas",
     tagline: "Booked last minute? We've got you. A dependable local crew when your plans change fast.",
     heroPoints: ["Moves booked with days, not weeks, of notice", "Real people answer the phone", "Honest pricing, even on short notice"],
     intro: [
@@ -228,10 +228,10 @@ export const SERVICES: Service[] = [
     short: "Stairs, elevators and tight hallways don't slow us down. Walls and floors protected.",
     icon: <IconBuildings />,
     leadService: "apartment-move",
-    metaTitle: "Apartment Movers Las Vegas | Condo & High-Rise Moves",
+    metaTitle: "Apartment & Condo Movers Las Vegas | High-Rise Moves",
     metaDescription:
       "Apartment and condo movers in Las Vegas. Stairs, elevators, gated complexes and high-rises handled with care. Upfront pricing, no hidden fees. Free quote today.",
-    h1: "Apartment & Condo Movers in Las Vegas",
+    h1: "Apartment, Condo & High-Rise Movers in Las Vegas",
     tagline: "Third-floor walk-up, high-rise with an elevator reservation, or a gated complex with a strict move-in window. We've got it.",
     heroPoints: ["Stairs and elevators, no drama", "Walls, floors and door frames protected", "We work with your building's rules"],
     intro: [
@@ -534,10 +534,10 @@ export const SERVICES: Service[] = [
     short: "Old couches, mattresses, dressers and tables. Point to it and it's gone.",
     icon: <Image src="/icons/junk-removal/furniture-removal.svg" alt="" width={140} height={100} />,
     leadService: "junk-removal",
-    metaTitle: "Furniture Removal Las Vegas | Couch & Mattress Pickup",
+    metaTitle: "Furniture Removal & Disposal Las Vegas | Couch Pickup",
     metaDescription:
-      "Furniture removal in Las Vegas: couches, mattresses, sectionals, dressers and more. We do all the lifting. Upfront price, same-day pickup available.",
-    h1: "Furniture Removal in Las Vegas",
+      "Furniture removal and disposal in Las Vegas: couches, sectionals, mattresses, dressers and more. We do all the lifting. Upfront price, same-day pickup available.",
+    h1: "Furniture Removal & Disposal in Las Vegas",
     tagline: "Point to it and it's gone. Couches, mattresses, dressers and more, carried out without scratching a wall.",
     heroPoints: ["We carry it from any room", "Upfront price before we lift", "Same-day pickup available"],
     intro: [

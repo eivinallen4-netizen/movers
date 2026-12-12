@@ -2,12 +2,13 @@ import type { ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import logoWhite from "../../public/logo white.png";
-import { Phone, Star } from "./icons";
+import { ArrowUpRight, Phone, Star } from "./icons";
 import { OfferForm } from "./OfferForm";
-import { BrandButton, Container, MiniReview, SectionTitle, SourceLogo } from "./ui";
+import { BrandButton, Container, MiniReview, SectionTitle, SourceLogo, Stars } from "./ui";
 import { LEGAL_LINKS, PHONE, PHONE_HREF } from "@/content/site";
 import { RED_FLAGS, type Offer } from "@/content/offers";
-import { REVIEWS, REVIEW_SOURCES, type Review } from "@/content/reviews";
+import { REVIEWS, REVIEW_SOURCES, THUMBTACK_URL, type Review } from "@/content/reviews";
+import { BEFORE_AFTER, beforeAfterSrc } from "@/content/before-after";
 import { PHOTO_STEPS } from "@/lib/offer";
 
 /** Reviews by reviewer name, in the order given. */
@@ -40,7 +41,7 @@ export function FunnelShell({ children }: { children: ReactNode }) {
       <footer className="bg-ink pb-24 pt-8 text-white print:hidden lg:pb-8">
         <Container className="flex flex-col gap-4 text-[11px] leading-5 sm:flex-row sm:items-center sm:justify-between">
           <p>
-            © {new Date().getFullYear()} Movers and Junk Removal. Moving Shouldn&apos;t Be a Headache. God First.
+            © {new Date().getFullYear()} Movers and Junk Removal LLC. Moving Shouldn&apos;t Be a Headache. God First.
           </p>
           <nav aria-label="Legal" className="flex flex-wrap gap-x-5 gap-y-1">
             {LEGAL_LINKS.map((l) => (
@@ -118,6 +119,162 @@ export function OfferHero({ offer }: { offer: Offer }) {
   );
 }
 
+/**
+ * The stripped funnel page (the main walk-through offer): nothing but the questions, the before/afters and reviews,
+ * all on the first screen. Form on the left with a review under each step, every before/after on the
+ * right (under the form on phones), then a wall of reviews.
+ */
+export function FunnelPage({ offer }: { offer: Offer }) {
+  const names = offer.funnel?.reviews;
+  const review = (who?: string) => {
+    const r = reviewsNamed(who ? [who] : [])[0];
+    return r ? <StepReview r={r} /> : undefined;
+  };
+  // Everyone quoted elsewhere on the old page, minus the reviewers already under the form steps.
+  const used = new Set(Object.values(names ?? {}).flat());
+  const wall = reviewsNamed([
+    ...(offer.sectionReviews ?? []),
+    ...(offer.reviewNames ?? []),
+    ...(offer.objections ?? []).flatMap((o) => (o.review ? [o.review] : [])),
+  ]).filter((r, i, all) => !used.has(r.who) && all.findIndex((x) => x.who === r.who) === i);
+  return (
+    <>
+      <section className="bg-ink pb-8 pt-4 text-white sm:py-10">
+        <Container>
+          {/* One centered column on every screen size: the question is the page. Plain on phones, a card from tablets up. */}
+          <div id="claim" className="mx-auto max-w-[560px] scroll-mt-4 sm:border sm:border-ink-800 sm:bg-ink-800 sm:p-8 sm:shadow-[8px_8px_0_0_var(--color-sky)]">
+            <OfferForm
+              offer={offer.slug}
+              title={offer.formTitle}
+              button={offer.button}
+              sizePrompt={offer.sizePrompt}
+              funnel
+              intro={{ headline: offer.headline, sub: offer.subheadline }}
+              reviews={{
+                size: <ReviewStack names={names?.size ?? []} />,
+                date: review(names?.date),
+                price: review(names?.price),
+                name: review(names?.name),
+                phone: review(names?.phone),
+                photo: review(names?.photo),
+                done: review(names?.done),
+              }}
+            />
+          </div>
+          <div className="mx-auto mt-8 max-w-[900px] sm:mt-12">
+            <BeforeAfterGrid />
+          </div>
+        </Container>
+      </section>
+      {wall.length > 0 && (
+        <section className="bg-sky-100 py-10 lg:py-14">
+          <Container>
+            {offer.rating && <RatingCount rating={offer.rating} className="text-ink" />}
+            <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {wall.map((r) => (
+                <MiniReview key={r.who} r={r} link />
+              ))}
+            </div>
+            <a
+              href={THUMBTACK_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-6 inline-flex h-12 items-center gap-2 border-2 border-ink bg-white px-5 text-sm font-bold text-ink transition hover:bg-sky"
+            >
+              Read all our reviews on Thumbtack <ArrowUpRight />
+            </a>
+          </Container>
+        </section>
+      )}
+    </>
+  );
+}
+
+/**
+ * Short reviews right under the first question, compact enough that a phone shows them
+ * with the before/after pair and the home-size cards before any scrolling.
+ */
+function ReviewStack({ names }: { names: string[] }) {
+  const rs = reviewsNamed(names);
+  if (!rs.length) return null;
+  return (
+    <ul className="mt-3 grid gap-2 sm:mt-5 sm:gap-3">
+      {rs.map((r) => (
+        <li key={r.who} className="border-l-[3px] border-sky bg-white/5 px-3 py-2">
+          <p className="flex items-center gap-2 text-[11px] font-bold text-sky">
+            <Stars size={12} /> {r.who}, via <SourceLink src={r.src} />
+          </p>
+          <p className="mt-0.5 text-[13px] font-semibold leading-snug text-white sm:text-sm">&ldquo;{r.text}&rdquo;</p>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** "Thumbtack" or "Yelp", linking to that review page in a new tab so the funnel stays open. */
+function SourceLink({ src }: { src: Review["src"] }) {
+  const s = REVIEW_SOURCES[src];
+  return (
+    <a href={s.url} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-white">
+      {s.label}
+    </a>
+  );
+}
+
+/** The review at the bottom of each funnel screen: stars, the quote and who said it. */
+function StepReview({ r }: { r: Review }) {
+  return (
+    <figure className="mt-6 border-t border-white/15 pt-5">
+      <Stars size={16} />
+      <blockquote className="mt-2 text-[15px] font-semibold leading-snug text-white">&ldquo;{r.text}&rdquo;</blockquote>
+      <figcaption className="mt-2 text-xs font-bold text-sky">
+        {r.who}, verified customer via <SourceLink src={r.src} />
+      </figcaption>
+    </figure>
+  );
+}
+
+/**
+ * Every before/after pair laid out at once under the questions, before and after side by side.
+ * Nothing to tap or drag, and loaded with the page (not lazily) so the photos are there right away.
+ */
+function BeforeAfterGrid() {
+  const sizes = "(min-width: 640px) 220px, 50vw";
+  return (
+    <div>
+      <ul className="grid gap-4 sm:grid-cols-2 sm:gap-6">
+        {BEFORE_AFTER.map((pair, i) => (
+          <li key={pair.key}>
+            <p className="text-sm font-bold text-white">{pair.room}</p>
+            <div className="mt-1.5 grid grid-cols-2 gap-1.5">
+              {(["before", "after"] as const).map((side) => (
+                <div key={side} className="relative aspect-[3/2] overflow-hidden rounded-lg bg-ink-800">
+                  <Image
+                    src={beforeAfterSrc(pair.key, side)}
+                    alt={pair[side]}
+                    fill
+                    sizes={sizes}
+                    loading="eager"
+                    preload={i < 2}
+                    className="object-cover"
+                  />
+                  <span
+                    className={`absolute left-2 top-2 rounded px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide ${
+                      side === "before" ? "bg-ink/80 text-white" : "bg-sky text-ink"
+                    }`}
+                  >
+                    {side}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 /** The three biggest worries (price, trust, timing) answered right under the hero. */
 export function ObjectionStrip({ offer }: { offer: Offer }) {
   if (!offer.objections) return null;
@@ -171,7 +328,7 @@ export function OfferExtras({ offer }: { offer: Offer }) {
   );
 }
 
-/** "★★★★★ 4.9 from 33 reviews on Thumbtack · Top Pro". The real score and count, no links off the page. */
+/** "★★★★★ 4.9 from 33 reviews on Thumbtack · Top Pro". The real score and count; "Thumbtack" opens the profile in a new tab. */
 function RatingCount({
   rating,
   short = false,
@@ -190,7 +347,14 @@ function RatingCount({
         ))}
       </span>
       <span>
-        {rating.score} from {rating.count} reviews on {rating.source}
+        {rating.score} from {rating.count} reviews on{" "}
+        {rating.source === "Thumbtack" ? (
+          <a href={THUMBTACK_URL} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-sky">
+            Thumbtack
+          </a>
+        ) : (
+          rating.source
+        )}
         {rating.extra && <span className={`font-semibold opacity-80 ${short ? "hidden sm:inline" : ""}`}> · {rating.extra}</span>}
       </span>
     </p>
@@ -271,7 +435,7 @@ export function NextSteps({ offer }: { offer: Offer }) {
   const steps = offer.steps ?? [
     { title: "Send the form.", body: "About 30 seconds: your move size and how to reach you.", icon: "send-form" },
     {
-      title: "We call or text within 15 minutes.",
+      title: "We call within 15 minutes.",
       body: "Someone from our team checks the schedule with you and answers your questions.",
       icon: "call-text",
     },
