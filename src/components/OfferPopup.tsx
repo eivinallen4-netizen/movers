@@ -13,7 +13,7 @@ const DELAY_MS = 6000;
 const OFFER_HREF = `/offers/${MAIN_OFFER}`;
 
 /** Pages where the visitor is already in a form: the ad funnels and the quote wizard. */
-const isQuiet = (path: string) => path.startsWith("/offers") || path.startsWith("/quote");
+const isQuiet = (path: string) => path.startsWith("/offers") || path.startsWith("/quote") || path.startsWith("/thank-you");
 
 const POINTS = [
   "Free walk-through, no obligation",

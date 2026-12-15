@@ -1,13 +1,13 @@
 /*
- * Short form on the /offers/* ad funnel pages: a one-tap move size first, then name, phone and SMS consent.
- * We call within 15 minutes, so that's all we ask for. The main offer (MAIN_OFFER) also asks the move
- * date and whether the usual price range works, and only takes 3-bedroom homes and bigger.
+ * The site's one lead form (<OfferForm>): a one-tap move size, then the ZIP code, then name and phone,
+ * then photos. Sending it is the texting consent. The main offer (MAIN_OFFER) only takes 3-bedroom
+ * homes and bigger; the general quote form (QUOTE_FORM) takes every size.
  * Shared by <OfferForm> (browser checks) and /api/offer-leads (the real check). No server-only imports.
  */
 
 import { EMAIL, LIMITS, normalizePhone, type Errors } from "@/lib/quote";
 
-export const OFFER_SLUGS = ["move-out-special", "second-opinion", "flat-rate", "whole-home-move", "1499-flat-rate"] as const;
+export const OFFER_SLUGS = ["move-out-special", "second-opinion", "flat-rate", "whole-home-move", "1499-flat-rate", "quote"] as const;
 export type OfferSlug = (typeof OFFER_SLUGS)[number];
 
 /** The offer on the home page hero, the site popup and the Meta ads: a free walk-through, then one price in writing. */
@@ -27,7 +27,14 @@ export const OFFER_LABELS: Record<OfferSlug, string> = {
   "flat-rate": "Free Flat Rate Quote",
   "whole-home-move": "Walk-Through Flat Price (3+ bedrooms)",
   "1499-flat-rate": "Flat Rate Move Special (old photo offer)",
+  quote: "Website Quote Form",
 };
+
+/**
+ * The general quote form: /quote and the card on every inner page. Takes every home size, and has no
+ * offer page of its own.
+ */
+export const QUOTE_FORM = "quote" satisfies OfferSlug;
 
 /**
  * Offers that ask for photos after the form is sent: of the customer's current quote (second opinion)
@@ -47,11 +54,17 @@ export const HOME_ROOMS = [
   "Other",
 ] as const;
 
-export type PhotoKind = "quote" | "home";
+/**
+ * `quote`: another mover's quote. `home`: home photos the flat rate is priced from.
+ * `rooms`: optional home photos that only help us plan (no price is promised from them).
+ */
+export type PhotoKind = "quote" | "home" | "rooms";
 export const PHOTO_STEPS: Partial<Record<OfferSlug, { kind: PhotoKind; max: number; labels?: readonly string[] }>> = {
   "move-out-special": { kind: "home", max: 10, labels: HOME_ROOMS },
   "second-opinion": { kind: "quote", max: 5 },
   "1499-flat-rate": { kind: "home", max: 10, labels: HOME_ROOMS },
+  "whole-home-move": { kind: "rooms", max: 10, labels: HOME_ROOMS },
+  quote: { kind: "rooms", max: 10, labels: HOME_ROOMS },
 };
 
 /** One photo from the photo step, with the room (or other label) the customer picked for it. */
@@ -74,9 +87,9 @@ export const MOVE_SIZES = ["Studio or 1 bedroom", "2 bedrooms", "3 bedrooms", "4
 export type MoveSize = (typeof MOVE_SIZES)[number];
 
 /**
- * Offers that only take certain home sizes. A smaller home is turned away on the form (with a link to
- * the normal quote form) and never becomes an offer lead, so the ads only learn from the homes we want.
- * These offers also ask the move date and whether the usual price range works before the contact details.
+ * Offers meant for certain home sizes only. A smaller home still sends the same form, but it is never
+ * reported to Meta (browser pixel, server event, /confirmed URL or thank-you page), so the ads only
+ * learn from the homes the offer is for.
  */
 export const SCREENED_OFFERS: Partial<Record<OfferSlug, { sizes: readonly MoveSize[] }>> = {
   "whole-home-move": { sizes: ["3 bedrooms", "4+ bedrooms"] },
@@ -87,6 +100,9 @@ export function sizeQualifies(offer: OfferSlug, size: string) {
   const screen = SCREENED_OFFERS[offer];
   return !screen || (screen.sizes as readonly string[]).includes(size);
 }
+
+/** A 5-digit US ZIP code. */
+export const ZIP = /^\d{5}$/;
 
 /** URL params worth keeping so the office can tell which ad a lead came from. */
 export const URL_AD_PARAMS = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "gclid", "fbclid"] as const;
@@ -105,8 +121,10 @@ export type OfferLeadPayload = {
   email?: string;
   /** From step 1, or "" if missing. */
   moveSize: MoveSize | "";
-  /** YYYY-MM-DD, or "" / missing. Only the screened offers ask for it, and it can be skipped. */
+  /** YYYY-MM-DD, or "" / missing. No longer asked; kept for older rows and the database column. */
   moveDate?: string;
+  /** 5-digit ZIP of the home they're moving from, or "" / missing (tabs opened before it was asked). */
+  zip?: string;
   smsConsent: boolean;
   offer: OfferSlug;
   /** Page the form was sent from. */
@@ -145,10 +163,11 @@ export function validateOfferLead(input: unknown): Errors {
   if (!offer) e.offer = "Unknown offer.";
   const size = str("moveSize");
   if (size && !(MOVE_SIZES as readonly string[]).includes(size)) e.moveSize = "Pick a move size.";
-  // The real gate for screened offers: the form turns smaller homes away, this makes sure of it.
-  else if (offer && !sizeQualifies(offer, size)) e.moveSize = "This offer is for 3-bedroom homes and bigger.";
   const date = str("moveDate");
   if (date && (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(date)))) e.moveDate = "Pick a valid date.";
+  // Optional here: a tab opened before it was asked won't send it. The form requires it.
+  const zip = str("zip");
+  if (zip && !ZIP.test(zip)) e.zip = "Enter your 5-digit ZIP code.";
   if (typeof q.smsConsent !== "boolean") e.smsConsent = "Invalid consent value.";
   if (str("page").length > 200) e.page = "Invalid page.";
   const ad = q.ad;

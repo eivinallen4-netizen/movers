@@ -51,14 +51,6 @@ export type Offer = {
   crewPhotos?: { src: string; alt: string }[];
   /** Replaces the shared OFFER_FAQS. */
   faqs?: Faq[];
-  /**
-   * Funnel layout: the form is the whole first screen, one question per screen, and a real review
-   * (`who` in content/reviews.ts) under each step, keyed by step. `date` and `price` are the extra
-   * questions on screened offers; `photo` is the photo step, for offers that have one.
-   */
-  funnel?: { reviews: { size: string[] } & Record<"name" | "phone" | "done", string> & Partial<Record<"date" | "price" | "photo", string>> };
-  /** More reviewers (`who`) for the review wall under the funnel. */
-  sectionReviews?: string[];
 };
 
 export const OFFER_FAQS: Faq[] = [
@@ -197,10 +189,6 @@ export const OFFERS: Offer[] = [
     sizePrompt: "Tap your home size to start",
     button: "Book my free walk-through",
     heroReview: "Jesse M.",
-    funnel: {
-      reviews: { size: ["Jesse M.", "Emily K."], date: "Mario M.", price: "Denise S.", name: "Mike J.", phone: "Stephen B.", done: "Eissa H." },
-    },
-    sectionReviews: ["Marvin B.", "Ulysses W.", "Carla G."],
     objections: [
       {
         icon: "price-locked",
@@ -269,7 +257,7 @@ export const OFFERS: Offer[] = [
       { src: "/media/gallery-8.jpg", alt: "Crew member carrying a bed frame down the stairs" },
     ],
     steps: [
-      { icon: "send-form", title: "Send the form.", body: "About 30 seconds: your home size, your move date and how to reach you." },
+      { icon: "send-form", title: "Send the form.", body: "About 30 seconds: your home size, your ZIP code and how to reach you." },
       {
         icon: "straight-answers", title: "We walk your home.",
         body: "We call within 15 minutes to book a free walk-through and see everything you're moving.",
@@ -296,7 +284,7 @@ export const OFFERS: Offer[] = [
       },
       {
         q: "My home is smaller than 3 bedrooms. Can you still move me?",
-        a: "Yes. This offer is for 3-bedroom homes and bigger, but we move every size. Ask for a free quote on our quote page or call us.",
+        a: "Yes. This offer is for 3-bedroom homes and bigger, but we move every size. Tap your home size on the form and we'll call you with a free quote.",
       },
     ],
   },

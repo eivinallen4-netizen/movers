@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { QuoteCard } from "@/components/QuoteHeroForm";
+import { QuoteCard } from "@/components/QuoteCard";
 import { DISTANCES, HOME_SIZES, JUNK_LOADS, PACKING, STAIRS, STAIRS_FEE } from "@/content/pricing";
 
 type Choice = { value: string; label: string };
@@ -66,10 +66,7 @@ export function Calculator() {
 
       <div id="get-quote" className="scroll-mt-6">
         <div className="lg:sticky lg:top-6">
-          <QuoteCard
-            heading="Turn this into an exact price"
-            sub="Tell us where you're moving from and to, and we'll build your exact, upfront quote."
-          />
+          <QuoteCard heading="Turn this into an exact price" />
         </div>
       </div>
     </div>

@@ -14,7 +14,7 @@ import {
 } from "@/lib/quote";
 import { LEAD_SERVICES, type LeadPayload } from "@/lib/lead";
 import { WALKTHROUGH_RANGE } from "@/content/pricing";
-import { OFFER_LABELS, PHOTO_STEPS, SCREENED_OFFERS, splitName, type OfferLeadPayload, type OfferPhoto, type PhotoKind } from "@/lib/offer";
+import { OFFER_LABELS, PHOTO_STEPS, SCREENED_OFFERS, sizeQualifies, splitName, type OfferLeadPayload, type OfferPhoto, type PhotoKind } from "@/lib/offer";
 
 /*
  * HouseCall Pro public API (requires the MAX plan).
@@ -98,27 +98,35 @@ export function offerLeadNotes(l: OfferLeadPayload) {
     .map(([k, v]) => `${k}=${v}`)
     .join(", ");
   const source = offerLeadSource(l);
-  // Screened offers: the form only lets a big enough home through, and only after they OK the price range.
+  // Screened offers: the form only lets a big enough home through.
   const screened = Boolean(SCREENED_OFFERS[l.offer]);
+  const fits = sizeQualifies(l.offer, l.moveSize);
+  const kind = PHOTO_STEPS[l.offer]?.kind;
   return [
     `AD FUNNEL LEAD: ${OFFER_LABELS[l.offer]}`,
     source === LEAD_SOURCES.offer ? null : `Came from: ${source}`,
-    screened ? "Promised a call within 15 minutes to book a free walk-through." : "Promised a call within 15 minutes.",
-    screened
-      ? `QUALIFIED on the website: ${l.moveSize} home, said the usual range (${WALKTHROUGH_RANGE} for a 3-bedroom) works. Price in writing after the walk-through.`
+    screened && fits ? "Promised a call within 15 minutes to book a free walk-through." : "Promised a call within 15 minutes.",
+    screened && !fits
+      ? `SMALLER THAN THE OFFER (${l.moveSize || "size not given"}): the offer is for 3-bedroom homes and bigger. Give them a normal quote.`
+      : null,
+    screened && fits
+      ? `Fits the offer: ${l.moveSize} home. The page shows ${WALKTHROUGH_RANGE} for most 3-bedroom moves. Price in writing after the walk-through.`
       : null,
     `Phone: ${formatPhone(normalizePhone(l.phone)!)}${l.email?.trim() ? ` · Email: ${l.email.trim()}` : ""}`,
     `Move size: ${l.moveSize || "not given"}`,
-    l.moveDate ? `Move date: ${prettyDate(l.moveDate)}` : screened ? "Move date: no date yet" : "Move date: not given",
-    `SMS consent: ${l.smsConsent ? "yes" : "no"}`,
+    l.zip?.trim() ? `Moving from ZIP: ${l.zip.trim()}` : null,
+    l.moveDate ? `Move date: ${prettyDate(l.moveDate)}` : null,
+    l.smsConsent ? "Texts: OK about this request only (agreed by sending the form). No promo texts." : "Texts: no",
     l.page ? `Sent from: ${l.page}` : null,
     ad ? `Ad: ${ad}` : null,
     l.holdNote ?? null,
-    PHOTO_STEPS[l.offer]?.kind === "quote"
+    kind === "quote"
       ? "Wants a second opinion on another mover's quote. Photo of the quote may follow on the website."
-      : PHOTO_STEPS[l.offer]?.kind === "home"
+      : kind === "home"
         ? "Sending photos of their home for the flat rate. Photos may follow on the website."
-        : null,
+        : kind === "rooms"
+          ? "Photos of their rooms may follow on the website."
+          : null,
   ]
     .filter((x) => x !== null)
     .join("\n");
@@ -510,12 +518,14 @@ export async function sendOfferQuotePhotos(
     if (!parent) throw new Error(`Converted lead ${recordId} but couldn't find estimate option ${estimate_id}`);
     [estimateId, optionId] = [parent.id, estimate_id];
   }
-  const fallback = kind === "home" ? "home-photo" : "competitor-quote";
+  const fallback = kind === "quote" ? "competitor-quote" : "home-photo";
   const labelled = photos.filter((p) => p.label);
   await hcp("POST", `/estimates/${estimateId}/options/${optionId}/notes`, {
     content: [
       kind === "home"
         ? `Customer uploaded ${photos.length} photo(s) of their home for the flat rate (attached).`
+        : kind === "rooms"
+          ? `Customer uploaded ${photos.length} photo(s) of their home (attached).`
         : `Customer uploaded ${photos.length} photo(s) of the other mover's quote (attached).`,
       ...(labelled.length ? ["", "Photos, as the customer labelled them:", ...photos.map((p, n) => `${n + 1}. ${p.label || "No label"}`)] : []),
     ].join("\n"),

@@ -4,7 +4,7 @@ import Link from "next/link";
 import logo from "../../public/logo.png";
 import mark from "../../public/mark.png";
 import { Check, Phone } from "./icons";
-import { QuoteCard } from "./QuoteHeroForm";
+import { QuoteCard } from "./QuoteCard";
 import { PrintButton } from "./PrintButton";
 import { TrackViewContent } from "./MetaPixelEvents";
 import {

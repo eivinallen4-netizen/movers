@@ -5,9 +5,13 @@ import { normalizePhone, formatPhone } from "@/lib/quote";
  *
  * Every form that gets through sends up to two events. The flows that do the texting live in Klaviyo:
  *
- * 1. "Requested Quote" on the customer's profile, only when the customer ticked the optional
- *    SMS checkbox (smsConsent). The profile is subscribed to SMS first. A Klaviyo flow triggered by this metric
- *    sends the follow-up texts ({{ first_name }} is on the profile).
+ * 1. "Requested Quote" on the customer's profile, when the customer agreed to texts about their request
+ *    (smsConsent: on the site's lead form, sending it is that agreement). A Klaviyo flow triggered by this
+ *    metric sends the follow-up texts ({{ first_name }} is on the profile). The profile gets SMS transactional
+ *    consent (texts about their request), plus marketing consent only when they also agreed to promo texts
+ *    (smsMarketing). With transactional consent only, Klaviyo sends a flow text only once that message is
+ *    marked transactional in the flow editor and Klaviyo has approved it; until then it's treated as marketing
+ *    and not sent to them.
  * 2. "New Website Lead" on the office profile (ALERT_PHONE), with everything the customer sent in
  *    the event properties. A Klaviyo flow triggered by this metric texts the office:
  *    {{ event.name }}, {{ event.phone }}, {{ event.source }}, {{ event.summary }}.
@@ -35,8 +39,10 @@ export type KlaviyoLead = {
   lastName?: string;
   phone: string;
   email?: string;
-  /** The customer ticked the optional SMS checkbox, so they may be texted. */
+  /** The customer agreed to texts about their request (quote follow-up, scheduling, arrival). */
   smsConsent: boolean;
+  /** They also agreed to promo texts, so the profile is subscribed to SMS marketing. Defaults to smsConsent. */
+  smsMarketing?: boolean;
   /** Which form, in words the office knows: "Walk-Through Flat Price (3+ bedrooms)", "Website quote request". */
   source: string;
   /** Everything the customer sent, as the office reads it in HouseCall Pro. */
@@ -73,13 +79,16 @@ const event = (metric: string, profile: Record<string, string>, properties: Reco
     },
   });
 
-/** Records that the customer agreed to texts on our form. Klaviyo won't text a profile without it. */
-const subscribeToSms = (phone: string, email: string | undefined, source: string) =>
+/**
+ * Records the texts the customer agreed to on our form: always transactional (about their request), and
+ * marketing too when `marketing` is set. Klaviyo won't text a profile without the matching consent.
+ */
+const subscribeToSms = (phone: string, email: string | undefined, source: string, marketing: boolean) =>
   post("/profile-subscription-bulk-create-jobs", {
     data: {
       type: "profile-subscription-bulk-create-job",
       attributes: {
-        custom_source: `Website SMS checkbox: ${source}`.slice(0, 120),
+        custom_source: `Website form: ${source}`.slice(0, 120),
         profiles: {
           data: [
             {
@@ -87,7 +96,12 @@ const subscribeToSms = (phone: string, email: string | undefined, source: string
               attributes: {
                 phone_number: phone,
                 ...(email ? { email } : {}),
-                subscriptions: { sms: { marketing: { consent: "SUBSCRIBED" } } },
+                subscriptions: {
+                  sms: {
+                    transactional: { consent: "SUBSCRIBED" },
+                    ...(marketing ? { marketing: { consent: "SUBSCRIBED" } } : {}),
+                  },
+                },
               },
             },
           ],
@@ -131,7 +145,7 @@ export async function sendKlaviyoLead(l: KlaviyoLead) {
 
   if (!l.smsConsent || phone === ALERT_PHONE) return;
   try {
-    await subscribeToSms(phone, email, l.source);
+    await subscribeToSms(phone, email, l.source, l.smsMarketing ?? l.smsConsent);
     // The subscription is processed in the background; give it a moment so the first text isn't skipped.
     await new Promise((r) => setTimeout(r, 4000));
     await event(

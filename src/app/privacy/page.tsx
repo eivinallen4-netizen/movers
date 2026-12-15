@@ -54,9 +54,9 @@ export default function PrivacyPage() {
 
       <h2 id="sms">Text messages</h2>
       <p>
-        We only send text messages if you check the optional SMS box on one of our forms. You don&apos;t have to agree to texts to
-        get a quote or hire us. If you opt in, {LEGAL_NAME} sends recurring automated marketing and informational texts: follow-ups
-        on your quote request, pricing, scheduling, reminders, arrival updates and occasional special offers. Message frequency
+        When you send one of our forms, {LEGAL_NAME} sends automated informational texts about that request: follow-ups on your
+        quote, pricing, scheduling, reminders and arrival updates. The form says so right above its button. We don&apos;t send
+        promotional texts unless you separately agree to them. If you&apos;d rather not get texts, call us instead. Message frequency
         varies. Message and data rates may apply. Reply <strong>STOP</strong> to any text to opt out, or <strong>HELP</strong> for
         help. See the <a href="/terms#sms">SMS Terms</a> for details.
       </p>

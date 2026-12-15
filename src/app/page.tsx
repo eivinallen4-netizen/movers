@@ -123,8 +123,8 @@ function HeroArt() {
   );
 }
 
-// The home hero uses the main offer's funnel form (same as its /offers/ page): 3-bedroom homes and bigger,
-// a free walk-through, then one price in writing. Smaller homes are sent to /quote by the form.
+// The home hero uses the main offer's form (same as its /offers/ page): 3-bedroom homes and bigger,
+// a free walk-through, then one price in writing. Smaller homes send the same form, kept out of Meta.
 const MAIN = findOffer(MAIN_OFFER)!;
 
 function Hero() {
@@ -166,7 +166,7 @@ function Hero() {
             id="quote"
             className="mx-auto mt-6 max-w-[560px] scroll-mt-4 text-left text-white lg:mx-0 sm:mt-8 sm:border sm:border-ink-800 sm:bg-ink-800 sm:p-8 sm:shadow-[8px_8px_0_0_var(--color-sky)]"
           >
-            <OfferForm offer={MAIN.slug} title={MAIN.formTitle} button={MAIN.button} sizePrompt={MAIN.sizePrompt} funnel />
+            <OfferForm offer={MAIN.slug} title={MAIN.formTitle} button={MAIN.button} sizePrompt={MAIN.sizePrompt} />
           </div>
         </div>
       </Container>

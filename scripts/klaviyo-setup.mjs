@@ -30,8 +30,6 @@ if (!OWNER_PHONE) {
 }
 /** The number customers are told to call or text in the first message. */
 const REPLY_PHONE = process.env.KLAVIYO_REPLY_PHONE || "(702) 527-8565";
-/** "See us in action" link in the first message. The line is left out while this is empty. */
-const VIDEO_LINK = process.env.KLAVIYO_VIDEO_LINK || "";
 
 const QUOTE_METRIC = "Requested Quote";
 const ALERT_METRIC = "New Website Lead";
@@ -39,17 +37,18 @@ const ALERT_METRIC = "New Website Lead";
 const REPLY_METRIC = "Sent Text Message";
 
 const NAME = "{{ first_name|default:'there' }}";
+/*
+ * These texts are meant to be marked transactional in Klaviyo (the form only agrees to texts about the
+ * customer's own request). Klaviyo rejects transactional texts with offers, links to promos or marketing
+ * calls to action, so keep them to the request itself. VIDEO_LINK is no longer used for that reason.
+ */
 const TEXT_1 = [
-  `Hey ${NAME}, this is Quan with Movers and Junk Removal.`,
-  "Following up on your request for a quote.",
-  `Call or text me at ${REPLY_PHONE} and I'll get you a flat rate and lock in your move date.`,
-  VIDEO_LINK ? `See us in action: ${VIDEO_LINK}` : null,
+  `Hey ${NAME}, this is Quan with Movers and Junk Removal about the moving quote you requested.`,
+  `Call or text me at ${REPLY_PHONE} and I'll go over it with you.`,
   "Msg frequency varies. Msg & data rates may apply. Reply HELP for help, STOP to opt out.",
-]
-  .filter(Boolean)
-  .join("\n");
-const TEXT_2 = `Hey ${NAME}, it's Quan with Movers and Junk Removal. I just need a little more info to finish your quote and hold your date. Would you rather text or do a quick phone call?\nReply STOP to opt out.`;
-const TEXT_3 = `Hey ${NAME}, Quan with Movers and Junk Removal here. What day are you looking to move? I'll check our schedule and hold a spot for you.\nReply STOP to opt out.`;
+].join("\n");
+const TEXT_2 = `Hey ${NAME}, it's Quan with Movers and Junk Removal. I just need a little more info to finish your quote. Would you rather text or do a quick phone call?\nReply STOP to opt out.`;
+const TEXT_3 = `Hey ${NAME}, Quan with Movers and Junk Removal here. What day are you looking to move? I'll check our schedule for your quote.\nReply STOP to opt out.`;
 const OWNER_TEXT = "New website lead, follow up now: {{ event.name }} {{ event.phone }}\n{{ event.summary }}";
 
 const API = "https://a.klaviyo.com/api";
@@ -249,7 +248,6 @@ async function main() {
     console.log(`Created "${alert}" (${STATUS}).`);
   }
 
-  if (!VIDEO_LINK) console.log('No KLAVIYO_VIDEO_LINK set: text 1 was built without the "See us in action" line.');
   if (!LIVE) console.log("Both flows are drafts. Check them in Klaviyo → Flows, then switch each text to Live (or run again with --live after deleting them).");
 }
 

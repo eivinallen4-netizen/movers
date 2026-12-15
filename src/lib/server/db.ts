@@ -114,6 +114,8 @@ const MIGRATIONS = [
   "ALTER TABLE quotes ADD COLUMN sms_consent INTEGER NOT NULL DEFAULT 0",
   // Where the visitor's offer hold timer stood when they sent the form (clocked offers only).
   "ALTER TABLE offer_leads ADD COLUMN hold_note TEXT",
+  // ZIP code they're moving from (the funnel asks it before the name).
+  "ALTER TABLE offer_leads ADD COLUMN zip TEXT",
 ];
 
 async function db() {
@@ -215,8 +217,8 @@ export async function saveOfferLead(l: OfferLeadPayload): Promise<string> {
   const c = await db();
   const id = crypto.randomUUID();
   await c.execute({
-    sql: `INSERT INTO offer_leads (id, name, phone, email, move_size, move_date, sms_consent, offer, page, ad_params, hold_note)
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    sql: `INSERT INTO offer_leads (id, name, phone, email, move_size, move_date, zip, sms_consent, offer, page, ad_params, hold_note)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     args: [
       id,
       l.name.trim(),
@@ -224,6 +226,7 @@ export async function saveOfferLead(l: OfferLeadPayload): Promise<string> {
       l.email?.trim() ?? "",
       l.moveSize || null,
       l.moveDate?.trim() || null,
+      l.zip?.trim() || null,
       l.smsConsent ? 1 : 0,
       l.offer,
       l.page?.trim() || null,
@@ -418,6 +421,7 @@ export async function loadOfferLead(id: string): Promise<OfferLeadPayload | null
     email: str(r.email),
     moveSize: str(r.move_size) as OfferLeadPayload["moveSize"],
     moveDate: str(r.move_date),
+    zip: str(r.zip),
     smsConsent: Number(r.sms_consent) === 1,
     offer: str(r.offer) as OfferLeadPayload["offer"],
     page: str(r.page),

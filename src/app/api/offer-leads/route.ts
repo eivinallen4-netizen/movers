@@ -1,6 +1,6 @@
 import { cookies } from "next/headers";
 import { after } from "next/server";
-import { CLOCKED_OFFERS, OFFER_LABELS, splitName, validateOfferLead, type OfferLeadPayload } from "@/lib/offer";
+import { CLOCKED_OFFERS, OFFER_LABELS, sizeQualifies, splitName, validateOfferLead, type OfferLeadPayload } from "@/lib/offer";
 import { HOLD_COOKIE, holdNote, parseHoldStart } from "@/lib/offer-clock";
 import { dbEnabled, saveOfferLead } from "@/lib/server/db";
 import { pushOfferLead } from "@/lib/server/handoff";
@@ -46,7 +46,8 @@ export async function POST(req: Request) {
 
   // The lead got through: tell Meta from the server too, and start the follow-up texts, once the response has gone out.
   const accepted = (id: string | null) => {
-    after(() => sendMetaLead(req, l));
+    // A home smaller than a screened offer is for never reaches Meta, so the ads don't learn from it.
+    if (sizeQualifies(l.offer, l.moveSize)) after(() => sendMetaLead(req, l));
     const { first, last } = splitName(l.name);
     after(() =>
       sendKlaviyoLead({
@@ -56,9 +57,11 @@ export async function POST(req: Request) {
         phone: l.phone,
         email: l.email,
         smsConsent: l.smsConsent,
+        // Sending the form agrees to texts about the request only, never promos.
+        smsMarketing: false,
         source: OFFER_LABELS[l.offer],
         summary: offerLeadNotes(l),
-        details: { move_size: l.moveSize || "", move_date: l.moveDate || "" },
+        details: { move_size: l.moveSize || "", move_date: l.moveDate || "", zip: l.zip?.trim() || "" },
       }),
     );
     return Response.json({ ok: true, id });

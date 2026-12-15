@@ -1,7 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { SiteShell } from "@/components/site";
-import { QuoteCard } from "@/components/QuoteHeroForm";
+import { QuoteCard } from "@/components/QuoteCard";
 import { Breadcrumbs, Container, CtaBand, LearnMore, ReviewStrip } from "@/components/ui";
 import { shortReviews } from "@/content/reviews";
 import { GUIDES } from "@/content/guides";

@@ -12,7 +12,7 @@ const UPDATED = "December 10, 2026";
 
 /*
  * The "Text messages" section is the SMS program terms carriers check when approving our texting
- * number (CTIA / A2P 10DLC). Keep it in step with <SmsConsent> and the privacy policy.
+ * number (CTIA / A2P 10DLC). Keep it in step with <SmsNotice> (components/SmsConsent.tsx) and the privacy policy.
  * Moving jobs themselves run on the written agreement the customer signs when booking.
  */
 export default function TermsPage() {
@@ -47,13 +47,14 @@ export default function TermsPage() {
       <h2 id="sms">Text messages (SMS terms)</h2>
       <ul>
         <li>
-          <strong>Program:</strong> {BUSINESS} texts, sent by {LEGAL_NAME}. If you opt in, we send recurring automated marketing
-          and informational text messages: follow-ups on your quote request, pricing, scheduling, reminders, arrival updates, and
-          occasional special offers on our moving and junk removal services.
+          <strong>Program:</strong> {BUSINESS} texts, sent by {LEGAL_NAME}. When you send one of our forms, we send automated
+          informational text messages about that request: follow-ups on your quote, pricing, scheduling, reminders and arrival
+          updates. We don&apos;t send promotional texts unless you separately agree to them.
         </li>
         <li>
-          <strong>How to opt in:</strong> check the optional SMS box on one of our forms and send the form. The box is unchecked
-          until you check it. Consent to texts is not a condition of purchase: you can get a quote and hire us without it.
+          <strong>How you agree:</strong> our forms show this notice right above the button: by sending the form, you agree that
+          we may call you and text you about your request at the number you give. If you&apos;d rather not get texts, call us at{" "}
+          <a href={PHONE_HREF}>{PHONE}</a> instead, or reply <strong>STOP</strong> to any text. You can still get a quote and hire us.
         </li>
         <li>
           <strong>Message frequency</strong> varies.
@@ -63,7 +64,7 @@ export default function TermsPage() {
         </li>
         <li>
           <strong>To stop:</strong> reply <strong>STOP</strong> to any text. We&apos;ll send one message confirming you&apos;re
-          unsubscribed, and then no more texts from that number unless you opt in again. Appointment and arrival texts for a booked
+          unsubscribed, and then no more texts from that number unless you send us a new request. Appointment and arrival texts for a booked
           job come from our scheduling system&apos;s number, so reply STOP there too, or call us and we&apos;ll stop all texts.
         </li>
         <li>
@@ -73,8 +74,8 @@ export default function TermsPage() {
           Carriers aren&apos;t liable for delayed or undelivered messages.
         </li>
         <li>
-          You must be 18 or older and the account holder for the phone number, or have the account holder&apos;s permission, to opt
-          in. If you change or give up your number, reply STOP first or let us know.
+          You must be 18 or older and the account holder for the phone number, or have the account holder&apos;s permission, to give
+          us the number. If you change or give up your number, reply STOP first or let us know.
         </li>
         <li>
           See our <a href="/privacy#sms">Privacy Policy</a> for how we handle your information. No mobile information will be
