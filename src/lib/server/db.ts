@@ -1,4 +1,5 @@
 import { createClient, type Client } from "@libsql/client/web";
+import { CRM_SCHEMA } from "@/lib/server/crm-schema.mjs";
 import { formatPhone, normalizePhone, type Address, type QuotePayload } from "@/lib/quote";
 import type { LeadPayload } from "@/lib/lead";
 import { PHOTO_STEPS, type OfferLeadPayload, type OfferPhoto, type OfferSlug } from "@/lib/offer";
@@ -99,6 +100,8 @@ const SCHEMA = [
   `CREATE INDEX IF NOT EXISTS offer_leads_created_at ON offer_leads(created_at)`,
   `CREATE INDEX IF NOT EXISTS quote_items_quote ON quote_items(quote_id)`,
   `CREATE INDEX IF NOT EXISTS quote_photos_item ON quote_photos(item_id)`,
+  // Logins, notes and history for the office CRM (/admin).
+  ...CRM_SCHEMA,
 ];
 
 const MIGRATIONS = [
@@ -116,9 +119,12 @@ const MIGRATIONS = [
   "ALTER TABLE offer_leads ADD COLUMN hold_note TEXT",
   // ZIP code they're moving from (the funnel asks it before the name).
   "ALTER TABLE offer_leads ADD COLUMN zip TEXT",
+  // Office CRM (/admin): the day (YYYY-MM-DD, Las Vegas) to call them back.
+  ...["quotes", "leads", "offer_leads"].map((t) => `ALTER TABLE ${t} ADD COLUMN follow_up_on TEXT`),
 ];
 
-async function db() {
+/** The shared, ready-to-use connection. Also used by the office CRM (crm.ts, crm-auth.ts). */
+export async function db() {
   if (!dbEnabled()) throw new Error("Turso is not configured.");
   client ??= createClient({ url: process.env.TURSO_DATABASE_URL!, authToken: process.env.TURSO_AUTH_TOKEN });
   ready ??= client.batch(SCHEMA, "write").then(
@@ -331,7 +337,7 @@ export async function pendingOfferQuotes(): Promise<string[]> {
 }
 
 /** Saved photo-step photos. Older rows hold plain URLs, from before photos had labels. */
-function parsePhotos(v: unknown): OfferPhoto[] {
+export function parsePhotos(v: unknown): OfferPhoto[] {
   if (!v) return [];
   return (JSON.parse(v as string) as (string | OfferPhoto)[]).map((p) => (typeof p === "string" ? { url: p, label: "" } : p));
 }
