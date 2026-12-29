@@ -15,7 +15,7 @@ export function Nav({ toCall }: { toCall: number }) {
   const items = [
     { label: "Call list", href: "/admin", on: path === "/admin" },
     { label: "Customers", href: "/admin/customers", on: path.startsWith("/admin/customers") },
-    { label: "More", href: "/admin/more", on: ["/admin/more", "/admin/numbers", "/admin/team"].some((p) => path.startsWith(p)) },
+    { label: "More", href: "/admin/more", on: ["/admin/more", "/admin/numbers", "/admin/team", "/admin/settings"].some((p) => path.startsWith(p)) },
   ];
   return (
     <nav

@@ -6,6 +6,7 @@ import { dbEnabled, saveOfferLead } from "@/lib/server/db";
 import { pushOfferLead } from "@/lib/server/handoff";
 import { housecallEnabled, offerLeadNotes, sendOfferLead } from "@/lib/server/housecall";
 import { sendKlaviyoLead } from "@/lib/server/klaviyo";
+import { sendLeadEmail } from "@/lib/server/lead-email";
 import { sendMetaLead } from "@/lib/server/meta-capi";
 import { clientIp, rateLimit, tooMany } from "@/lib/server/rate-limit";
 
@@ -46,6 +47,7 @@ export async function POST(req: Request) {
 
   // The lead got through: tell Meta from the server too, and start the follow-up texts, once the response has gone out.
   const accepted = (id: string | null) => {
+    after(() => sendLeadEmail({ kind: "offer", id, name: l.name, phone: l.phone, email: l.email, form: OFFER_LABELS[l.offer], summary: offerLeadNotes(l) }));
     // A home smaller than a screened offer is for never reaches Meta, so the ads don't learn from it.
     if (sizeQualifies(l.offer, l.moveSize)) after(() => sendMetaLead(req, l));
     const { first, last } = splitName(l.name);

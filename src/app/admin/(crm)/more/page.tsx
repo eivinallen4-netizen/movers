@@ -10,7 +10,12 @@ export default async function MorePage() {
   const user = await requireUser();
   const links = [
     { href: "/admin/numbers", label: "Numbers", about: "How many people asked for help, and how many booked" },
-    ...(user.isOwner ? [{ href: "/admin/team", label: "Team", about: "Who can sign in here" }] : []),
+    ...(user.isOwner
+      ? [
+          { href: "/admin/settings", label: "Lead emails", about: "Which email hears about new leads" },
+          { href: "/admin/team", label: "Team", about: "Who can sign in here" },
+        ]
+      : []),
   ];
   return (
     <>

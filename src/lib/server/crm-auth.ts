@@ -12,7 +12,8 @@ import { db } from "@/lib/server/db";
 
 export type CrmUser = { id: string; name: string; email: string; isOwner: boolean };
 
-const COOKIE = "crm_session";
+// Named for this company, so it never clashes with another CRM open on the same computer (localhost shares cookies).
+const COOKIE = "movers_crm_session";
 const SESSION_MS = 30 * 86_400_000;
 const LINK_MS = 48 * 3_600_000;
 const LOCK_MS = 15 * 60_000;

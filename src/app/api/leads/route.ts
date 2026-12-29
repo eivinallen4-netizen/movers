@@ -4,6 +4,7 @@ import { dbEnabled, saveLead } from "@/lib/server/db";
 import { pushLead } from "@/lib/server/handoff";
 import { housecallEnabled, leadNotes, sendLead } from "@/lib/server/housecall";
 import { sendKlaviyoLead } from "@/lib/server/klaviyo";
+import { sendLeadEmail } from "@/lib/server/lead-email";
 import { clientIp, rateLimit, tooMany } from "@/lib/server/rate-limit";
 
 export async function POST(req: Request) {
@@ -37,6 +38,9 @@ export async function POST(req: Request) {
   // The lead got through: text the office once the response has gone out. This form has no SMS notice,
   // so the customer isn't texted.
   const accepted = (id: string | null) => {
+    after(() =>
+      sendLeadEmail({ kind: "lead", id, name: `${l.firstName} ${l.lastName}`, phone: l.phone, email: l.email, form: "Short contact form", summary: leadNotes(l) }),
+    );
     after(() =>
       sendKlaviyoLead({
         id,

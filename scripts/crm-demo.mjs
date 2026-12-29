@@ -54,6 +54,12 @@ function batch(steps, stored) {
 const server = createServer(async (req, res) => {
   let body = "";
   for await (const chunk of req) body += chunk;
+  if (req.url === "/emails") {
+    const { to, subject, text } = JSON.parse(body);
+    console.log(`\n--- email that would be sent ---\nTo: ${to.join(", ")}\nSubject: ${subject}\n\n${text}\n---`);
+    res.setHeader("content-type", "application/json").end('{"id":"demo"}');
+    return;
+  }
   const { baton: sent, requests } = JSON.parse(body || '{"requests":[]}');
   const baton = sent ?? randomUUID();
   const stored = streams.get(baton) ?? new Map();
@@ -86,6 +92,9 @@ const site = spawn(process.execPath, ["node_modules/next/dist/bin/next", "dev", 
     KLAVIYO_ALERT_PHONE: "",
     META_CAPI_ACCESS_TOKEN: "",
     CRON_SECRET: "",
+    // New-lead emails are caught above and printed here, never sent.
+    RESEND_API_KEY: "demo",
+    RESEND_BASE_URL: `http://127.0.0.1:${server.address().port}`,
   },
 });
 site.on("exit", (code) => process.exit(code ?? 0));
@@ -111,7 +120,7 @@ const ready = () => {
   }
 };
 while (!ready()) {
-  await fetch(`http://localhost:${PORT}/admin/login`, { headers: { cookie: "crm_session=warm-up" } }).catch(() => {});
+  await fetch(`http://localhost:${PORT}/admin/login`, { headers: { cookie: "movers_crm_session=warm-up" } }).catch(() => {});
   await new Promise((r) => setTimeout(r, 1500));
 }
 

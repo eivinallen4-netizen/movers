@@ -36,6 +36,13 @@ export const CRM_SCHEMA = [
     type TEXT NOT NULL,
     body TEXT NOT NULL
   )`,
+  // Choices the owner makes in the CRM, such as which email gets new leads.
+  `CREATE TABLE IF NOT EXISTS crm_settings (
+    name TEXT PRIMARY KEY,
+    value TEXT NOT NULL,
+    updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+    updated_by TEXT NOT NULL
+  )`,
   `CREATE INDEX IF NOT EXISTS crm_history_lead ON crm_history(kind, lead_id, created_at)`,
   `CREATE INDEX IF NOT EXISTS crm_login_failures_who ON crm_login_failures(who, at)`,
 ];

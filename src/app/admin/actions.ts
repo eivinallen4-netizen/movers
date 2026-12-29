@@ -8,6 +8,7 @@ import { todayLists } from "@/lib/crm-today";
 import { EMAIL } from "@/lib/quote";
 import { addNote, getStanding, listLeads, setStanding } from "@/lib/server/crm";
 import { addPerson, choosePassword, removePerson, requireOwner, requireUser, resetLink, signIn, signOut } from "@/lib/server/crm-auth";
+import { emailEnabled, getLeadEmails, parseEmails, sendTestEmail, setLeadEmails } from "@/lib/server/lead-email";
 
 /* Every button in the office CRM. Anyone can POST to these, so each one checks the login itself. */
 
@@ -152,4 +153,33 @@ export async function removePersonAction(f: FormData) {
   const id = text(f, "id");
   if (id && id !== me.id) await removePerson(id);
   revalidatePath("/admin/team");
+}
+
+/* ---------- which email gets new leads ---------- */
+
+export type LeadEmailState = { message: string; error?: boolean; typed?: string; at: number } | null;
+
+export async function leadEmailAction(_: LeadEmailState, f: FormData): Promise<LeadEmailState> {
+  const me = await requireOwner();
+  const typed = text(f, "emails").slice(0, 2000);
+  const say = (message: string, error = false): LeadEmailState => ({ message, error, typed: error ? typed : undefined, at: Date.now() });
+
+  if (f.has("test")) {
+    const to = await getLeadEmails();
+    if (to.length === 0) return say("Save an email first.", true);
+    if (!emailEnabled()) return say("Email isn't connected to this website yet, so the test can't go out.", true);
+    try {
+      await sendTestEmail(to);
+      return say(`Test sent to ${to.join(" and ")}. If it isn't there in a minute, check spam.`);
+    } catch (err) {
+      console.error("[lead-email] test not sent", err);
+      return say("The test didn't go out. Please try again in a minute.", true);
+    }
+  }
+
+  const parsed = parseEmails(typed);
+  if ("error" in parsed) return say(parsed.error, true);
+  await setLeadEmails(parsed.emails, me.name);
+  revalidatePath("/admin/settings");
+  return say(parsed.emails.length ? `Saved. New leads will be emailed to ${parsed.emails.join(" and ")}.` : "Saved. No emails will be sent. New leads still show up on your call list.");
 }

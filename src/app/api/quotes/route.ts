@@ -5,6 +5,7 @@ import { dbEnabled, saveQuote } from "@/lib/server/db";
 import { pushQuote } from "@/lib/server/handoff";
 import { housecallEnabled, quoteNotes, sendQuote } from "@/lib/server/housecall";
 import { sendKlaviyoLead } from "@/lib/server/klaviyo";
+import { sendLeadEmail } from "@/lib/server/lead-email";
 import { photoUrlPrefix } from "@/lib/server/photos";
 import { clientIp, rateLimit, tooMany } from "@/lib/server/rate-limit";
 
@@ -45,6 +46,9 @@ export async function POST(req: Request) {
 
   // The quote got through: text the office and start the customer's follow-up texts, once the response has gone out.
   const accepted = (id: string | null) => {
+    after(() =>
+      sendLeadEmail({ kind: "quote", id, name: `${q.firstName} ${q.lastName}`, phone: q.phone, email: q.email, form: "Full quote form", summary: quoteNotes(q) }),
+    );
     after(() =>
       sendKlaviyoLead({
         id,
